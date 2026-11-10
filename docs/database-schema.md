@@ -1,232 +1,522 @@
 
 # PT Equipment Rental Manager
-## Database Architecture
+## Database Architecture and Schema Specification
 
-## 1. Overview
+**Product:** PT Equipment Rental Manager  
+**Version:** 1.0  
+**Status:** Approved for implementation  
+**Owner:** PronouncedTech
 
-PT Equipment Rental Manager uses custom database tables for rental-specific functionality and WooCommerce for products, customers, orders and payment processing.
+---
 
-The plugin follows a hybrid architecture:
+# 1. Overview
 
-- WooCommerce manages the product catalogue, customers, checkout and payment processing.
-- PT Equipment Rental Manager manages rental bookings, availability, approval workflows and rental operations.
-- Custom database tables store rental-specific information.
-- All custom tables use the dynamic WordPress database prefix.
-- The architecture must support deployment across multiple independent rental-business websites.
+PT Equipment Rental Manager is a reusable WordPress plugin designed to help equipment rental businesses manage rental bookings, inventory availability, customer applications, payments and equipment operations.
 
-## 2. Database Tables
+The plugin integrates with WooCommerce rather than duplicating its existing functionality.
 
-The initial version uses six custom database tables.
+Each business will have its own WordPress installation and database. The plugin must not contain client-specific names, configurations or assumptions.
 
-### 2.1 Bookings
+## 1.1 Architecture
 
-Table: `{$wpdb->prefix}pt_erm_bookings`
+The system uses a hybrid architecture.
 
-Stores the main rental booking information.
+**WooCommerce manages:**
+- Equipment products and categories.
+- Product images, descriptions and specifications.
+- Customer accounts.
+- Shopping cart and checkout.
+- Orders and payment processing.
+- Taxes, discounts and coupons.
 
-Fields:
+**PT Equipment Rental Manager manages:**
+- Rental dates and duration.
+- Equipment availability and inventory allocation.
+- Rental bookings and booking items.
+- Rental pricing calculations and snapshots.
+- Customer first-time approval.
+- Booking deposits and outstanding balances.
+- Refundable security deposits.
+- Equipment collection and returns.
+- Maintenance and damage records.
+- Booking operational workflows.
 
-- `id`
-- `booking_number`
-- `customer_id`
-- `application_id`
-- `woocommerce_order_id`
-- `booking_status`
-- `currency`
-- `subtotal`
-- `deposit_amount`
-- `balance_amount`
-- `hold_expires_at`
-- `created_at`
-- `updated_at`
+## 1.2 Database tables
 
-Responsibilities:
+The plugin will create six custom database tables.
 
-- Identify each rental booking.
-- Link bookings to WooCommerce customers and orders.
-- Track the overall rental booking status.
-- Store booking-level financial totals.
-- Track temporary inventory hold expiry.
-- Preserve historical booking information.
+| Table | Purpose |
+|---|---|
+| `pt_erm_bookings` | Main rental booking records |
+| `pt_erm_booking_items` | Equipment assigned to bookings |
+| `pt_erm_booking_addons` | Add-ons selected for equipment |
+| `pt_erm_availability_overrides` | Manual inventory availability blocks |
+| `pt_erm_applications` | Customer approval applications |
+| `pt_erm_booking_events` | Audit and activity history |
 
-### 2.2 Booking Items
+All table names must use the active WordPress database prefix.
 
-Table: `{$wpdb->prefix}pt_erm_booking_items`
+Example: `wp_pt_erm_bookings`.
 
-Stores individual equipment items within a booking.
+---
 
-Fields:
+# 2. General Database Standards
 
-- `id`
-- `booking_id`
-- `product_id`
-- `product_name`
-- `product_sku`
-- `rental_start_date`
-- `rental_end_date`
-- `quantity`
-- `daily_rate`
-- `rental_days`
-- `line_total`
-- `created_at`
+## 2.1 Database compatibility
 
-Responsibilities:
+- Use WordPress `$wpdb` for database operations.
+- Use `dbDelta()` to create and update tables.
+- Use the active WordPress database prefix.
+- Use `$wpdb->get_charset_collate()` for character set and collation.
+- Use InnoDB.
+- Do not use database foreign key constraints.
+- Enforce relationships and data integrity through application-level validation.
 
-- Link rental items to WooCommerce products.
-- Support multiple products in one booking.
-- Allow different rental dates for individual booking items.
-- Preserve product name, SKU and rental price snapshots.
-- Store the quantity and calculated rental duration.
-- Preserve historical line-item totals.
+## 2.2 Data types
 
-### 2.3 Booking Add-ons
+| Data | Database type |
+|---|---|
+| Primary IDs | BIGINT UNSIGNED |
+| WordPress user IDs | BIGINT UNSIGNED |
+| WooCommerce product IDs | BIGINT UNSIGNED |
+| WooCommerce order IDs | BIGINT UNSIGNED |
+| Monetary values | DECIMAL(19,4) |
+| Calendar dates | DATE |
+| Timestamps | DATETIME |
+| Status values | VARCHAR |
+| JSON data | LONGTEXT |
 
-Table: `{$wpdb->prefix}pt_erm_booking_addons`
+Monetary calculations must respect WooCommerce currency precision and rounding settings.
 
-Stores optional extras associated with individual booking items.
+## 2.3 Date and time conventions
 
-Fields:
+- Store timestamps in UTC.
+- Display timestamps using the WordPress configured timezone.
+- Store rental calendar dates as DATE values.
+- Do not convert rental DATE values to UTC.
+- Use WordPress business-local calendar dates for rental calculations.
 
-- `id`
-- `booking_item_id`
-- `addon_name`
-- `quantity`
-- `pricing_type`
-- `unit_price`
-- `total_price`
-- `created_at`
+## 2.4 Schema versioning
 
-Responsibilities:
+The plugin must maintain a database schema version.
 
-- Associate extras with individual rental items.
-- Support optional rental accessories and services.
-- Preserve add-on prices at booking time.
-- Calculate add-on totals independently.
+- Create tables during plugin activation.
+- Check schema version during plugin initialization.
+- Run required migrations when the installed schema version is older.
+- Never remove existing booking records during an upgrade.
+- Keep database migration logic separate from business logic.
 
-Supported pricing types will include:
+---
 
-- `once`: Charged once per booking item.
-- `daily`: Charged for each rental day.
-- `quantity`: Charged according to the selected quantity.
+# 3. Table 1: Bookings
 
-### 2.4 Availability Overrides
+**Table:** `pt_erm_bookings`
 
-Table: `{$wpdb->prefix}pt_erm_availability_overrides`
+This is the main rental booking record.
 
-Stores inventory restrictions and availability blocks.
+A booking belongs to one customer and links to one WooCommerce order.
 
-Fields:
+One booking may contain multiple equipment items.
 
-- `id`
-- `product_id`
-- `start_date`
-- `end_date`
-- `quantity_blocked`
-- `override_type`
-- `notes`
-- `created_at`
+## 3.1 Fields
 
-Responsibilities:
+| Field | Data type | Null | Default | Description |
+|---|---|---|---|---|
+| id | BIGINT UNSIGNED | No | Auto increment | Primary key |
+| booking_number | VARCHAR(32) | No | - | Unique human-readable booking reference |
+| customer_id | BIGINT UNSIGNED | No | - | WordPress customer ID |
+| application_id | BIGINT UNSIGNED | Yes | NULL | Customer application reference |
+| woocommerce_order_id | BIGINT UNSIGNED | Yes | NULL | Linked WooCommerce order |
+| booking_status | VARCHAR(32) | No | pending_approval | Overall booking status |
+| currency | VARCHAR(10) | No | - | Booking currency snapshot |
+| rental_subtotal | DECIMAL(19,4) | No | 0.0000 | Rental subtotal |
+| rental_discount | DECIMAL(19,4) | No | 0.0000 | Rental discount |
+| rental_tax | DECIMAL(19,4) | No | 0.0000 | Rental tax |
+| rental_total | DECIMAL(19,4) | No | 0.0000 | Total rental charges |
+| booking_deposit_method | VARCHAR(20) | Yes | NULL | Percentage or fixed |
+| booking_deposit_value | DECIMAL(19,4) | Yes | NULL | Configured deposit value |
+| booking_deposit_amount | DECIMAL(19,4) | No | 0.0000 | Required deposit snapshot |
+| booking_deposit_paid_at | DATETIME | Yes | NULL | Deposit payment timestamp |
+| rental_amount_paid | DECIMAL(19,4) | No | 0.0000 | Rental payments received |
+| balance_amount | DECIMAL(19,4) | No | 0.0000 | Outstanding rental balance |
+| booking_payment_status | VARCHAR(20) | No | unpaid | Rental payment status |
+| security_deposit_amount | DECIMAL(19,4) | No | 0.0000 | Required refundable security deposit |
+| security_deposit_paid | DECIMAL(19,4) | No | 0.0000 | Security deposit collected |
+| security_deposit_refunded | DECIMAL(19,4) | No | 0.0000 | Security deposit refunded |
+| security_deposit_deducted | DECIMAL(19,4) | No | 0.0000 | Amount deducted |
+| security_deposit_status | VARCHAR(32) | No | not_required | Security deposit status |
+| hold_expires_at | DATETIME | Yes | NULL | Temporary inventory hold expiry |
+| created_at | DATETIME | No | - | Creation timestamp |
+| updated_at | DATETIME | No | - | Last update timestamp |
 
-- Block equipment for maintenance.
-- Support manual inventory restrictions.
-- Record unavailable stock.
-- Account for inventory restrictions when calculating availability.
+## 3.2 Indexes
 
-Initial override types:
+- PRIMARY KEY (`id`)
+- UNIQUE KEY (`booking_number`)
+- UNIQUE KEY (`woocommerce_order_id`)
+- KEY (`customer_id`)
+- KEY (`application_id`)
+- KEY (`booking_status`)
+- KEY (`booking_payment_status`)
+- KEY (`hold_expires_at`)
+
+The WooCommerce order ID is nullable until the order is created. Multiple NULL values are permitted by the unique index.
+
+## 3.3 Booking status values
+
+- `pending_approval`
+- `awaiting_deposit`
+- `confirmed`
+- `in_progress`
+- `completed`
+- `cancelled`
+- `rejected`
+- `expired`
+
+## 3.4 Payment status values
+
+- `unpaid`
+- `deposit_paid`
+- `partially_paid`
+- `paid`
+- `refunded`
+
+## 3.5 Security deposit status values
+
+- `not_required`
+- `pending`
+- `paid`
+- `partially_refunded`
+- `refunded`
+- `deducted`
+
+---
+
+# 4. Table 2: Booking Items
+
+**Table:** `pt_erm_booking_items`
+
+Each booking item represents an equipment product included in a booking.
+
+A booking can contain multiple booking items, including multiple items referencing the same WooCommerce product.
+
+Different items within the same booking may have different rental dates.
+
+## 4.1 Fields
+
+| Field | Data type | Null | Default | Description |
+|---|---|---|---|---|
+| id | BIGINT UNSIGNED | No | Auto increment | Primary key |
+| booking_id | BIGINT UNSIGNED | No | - | Parent booking ID |
+| product_id | BIGINT UNSIGNED | No | - | WooCommerce product ID |
+| product_name | VARCHAR(255) | No | - | Product name snapshot |
+| product_sku | VARCHAR(100) | Yes | NULL | Product SKU snapshot |
+| rental_start_date | DATE | No | - | Rental start date |
+| rental_end_date | DATE | No | - | Rental end date |
+| quantity | INT UNSIGNED | No | 1 | Number of units rented |
+| daily_rate | DECIMAL(19,4) | No | 0.0000 | Daily rate snapshot |
+| rental_days | INT UNSIGNED | No | 0 | Calculated rental days |
+| line_subtotal | DECIMAL(19,4) | No | 0.0000 | Line subtotal |
+| line_discount | DECIMAL(19,4) | No | 0.0000 | Line discount |
+| line_tax | DECIMAL(19,4) | No | 0.0000 | Line tax |
+| line_total | DECIMAL(19,4) | No | 0.0000 | Final line total |
+| item_status | VARCHAR(32) | No | pending | Equipment operational status |
+| collected_at | DATETIME | Yes | NULL | Actual collection timestamp |
+| returned_at | DATETIME | Yes | NULL | Actual return timestamp |
+| created_at | DATETIME | No | - | Creation timestamp |
+
+## 4.2 Indexes
+
+- PRIMARY KEY (`id`)
+- KEY (`booking_id`)
+- KEY (`product_id`)
+- KEY (`product_id`, `rental_start_date`, `rental_end_date`)
+- KEY (`item_status`)
+
+## 4.3 Item status values
+
+- `pending`
+- `confirmed`
+- `preparing`
+- `collected`
+- `returned`
+- `under_inspection`
+- `completed`
+- `overdue`
+- `cancelled`
+- `damaged`
+
+## 4.4 Product snapshots
+
+Product information must be captured when a booking is created.
+
+Changes to WooCommerce product names, SKUs or prices must not modify existing booking records.
+
+---
+
+# 5. Table 3: Booking Add-ons
+
+**Table:** `pt_erm_booking_addons`
+
+Add-ons are attached to individual booking items.
+
+A customer may select different add-ons for different equipment items within the same booking.
+
+## 5.1 Fields
+
+| Field | Data type | Null | Default | Description |
+|---|---|---|---|---|
+| id | BIGINT UNSIGNED | No | Auto increment | Primary key |
+| booking_item_id | BIGINT UNSIGNED | No | - | Parent booking item |
+| addon_name | VARCHAR(255) | No | - | Add-on name snapshot |
+| quantity | INT UNSIGNED | No | 1 | Selected add-on quantity |
+| pricing_type | VARCHAR(20) | No | once | Once or daily |
+| unit_price | DECIMAL(19,4) | No | 0.0000 | Add-on unit price snapshot |
+| total_price | DECIMAL(19,4) | No | 0.0000 | Calculated add-on total |
+| created_at | DATETIME | No | - | Creation timestamp |
+
+## 5.2 Indexes
+
+- PRIMARY KEY (`id`)
+- KEY (`booking_item_id`)
+
+## 5.3 Pricing types
+
+**Once**
+
+Charged once per selected add-on unit.
+
+Calculation:
+
+`unit_price × quantity`
+
+**Daily**
+
+Charged per selected add-on unit for every rental day.
+
+Calculation:
+
+`unit_price × quantity × rental_days`
+
+Add-on quantities are independent of equipment quantities.
+
+---
+
+# 6. Table 4: Availability Overrides
+
+**Table:** `pt_erm_availability_overrides`
+
+This table manages manual inventory availability blocks.
+
+Examples include maintenance, damage, internal reservations and temporary unavailability.
+
+## 6.1 Fields
+
+| Field | Data type | Null | Default | Description |
+|---|---|---|---|---|
+| id | BIGINT UNSIGNED | No | Auto increment | Primary key |
+| product_id | BIGINT UNSIGNED | No | - | WooCommerce product ID |
+| quantity | INT UNSIGNED | No | 1 | Units blocked |
+| override_type | VARCHAR(30) | No | other | Reason for block |
+| start_date | DATE | No | - | First unavailable date |
+| end_date | DATE | No | - | Date availability resumes |
+| notes | TEXT | Yes | NULL | Optional explanation |
+| created_by | BIGINT UNSIGNED | Yes | NULL | WordPress user ID |
+| created_at | DATETIME | No | - | Creation timestamp |
+| updated_at | DATETIME | No | - | Last update timestamp |
+
+## 6.2 Indexes
+
+- PRIMARY KEY (`id`)
+- KEY (`product_id`)
+- KEY (`product_id`, `start_date`, `end_date`)
+- KEY (`override_type`)
+
+## 6.3 Override types
 
 - `maintenance`
-- `manual_block`
-- `stock_adjustment`
+- `damage`
+- `internal_reservation`
+- `other`
 
-### 2.5 Customer Applications
+## 6.4 Management rules
 
-Table: `{$wpdb->prefix}pt_erm_applications`
+Administrators can:
 
-Stores customer approval applications.
+- Create overrides.
+- Edit existing overrides.
+- Delete overrides.
 
-Fields:
+Important override changes must be recorded in the audit log.
 
-- `id`
-- `customer_id`
-- `application_status`
-- `submitted_at`
-- `reviewed_by`
-- `reviewed_at`
-- `review_notes`
+Overrides reduce available inventory without modifying the WooCommerce product's total inventory quantity.
 
-Responsibilities:
+---
 
-- Record customer applications.
-- Track application approval status.
-- Identify the administrator who reviewed an application.
-- Store review notes and timestamps.
-- Support first-time customer approval before checkout.
+# 7. Table 5: Customer Applications
 
-Application statuses:
+**Table:** `pt_erm_applications`
+
+This table manages first-time customer approval.
+
+Customers must be approved before proceeding to rental checkout.
+
+## 7.1 Fields
+
+| Field | Data type | Null | Default | Description |
+|---|---|---|---|---|
+| id | BIGINT UNSIGNED | No | Auto increment | Primary key |
+| customer_id | BIGINT UNSIGNED | No | - | WordPress customer ID |
+| application_status | VARCHAR(20) | No | pending | Application status |
+| business_name | VARCHAR(255) | Yes | NULL | Business name |
+| application_data | LONGTEXT | Yes | NULL | Additional application data in JSON |
+| admin_notes | TEXT | Yes | NULL | Internal administrator notes |
+| reviewed_by | BIGINT UNSIGNED | Yes | NULL | Reviewing WordPress user |
+| reviewed_at | DATETIME | Yes | NULL | Review timestamp |
+| created_at | DATETIME | No | - | Submission timestamp |
+| updated_at | DATETIME | No | - | Last update timestamp |
+
+## 7.2 Indexes
+
+- PRIMARY KEY (`id`)
+- KEY (`customer_id`)
+- KEY (`application_status`)
+- KEY (`reviewed_by`)
+
+## 7.3 Application statuses
 
 - `pending`
 - `approved`
 - `rejected`
 
-### 2.6 Booking Events
+## 7.4 Approval rules
 
-Table: `{$wpdb->prefix}pt_erm_booking_events`
+- First-time customers require approval.
+- Existing WooCommerce accounts are not automatically approved.
+- Approved customers remain approved for future bookings.
+- Administrators can revoke approval.
+- Rejected customers cannot proceed to checkout.
+- Customer cart, dates, quantities and add-ons must be preserved while approval is pending.
 
-Maintains an audit history of booking activity.
+---
 
-Fields:
+# 8. Table 6: Booking Events
 
-- `id`
-- `booking_id`
-- `event_type`
-- `previous_status`
-- `new_status`
-- `description`
-- `actor_user_id`
-- `event_data`
-- `created_at`
+**Table:** `pt_erm_booking_events`
 
-Responsibilities:
+This table provides an append-only audit history for important booking and operational events.
 
-- Record booking status changes.
-- Track important booking actions.
-- Identify the user or system responsible for an action.
-- Store additional event information.
-- Provide an auditable booking history.
+It supports booking, customer application and availability override events.
 
-Event records should be append-only and must not be silently overwritten.
+## 8.1 Fields
 
-## 3. Design Principles
+| Field | Data type | Null | Default | Description |
+|---|---|---|---|---|
+| id | BIGINT UNSIGNED | No | Auto increment | Primary key |
+| entity_type | VARCHAR(40) | No | - | Related entity type |
+| entity_id | BIGINT UNSIGNED | No | - | Related entity ID |
+| event_type | VARCHAR(100) | No | - | Event identifier |
+| event_description | TEXT | Yes | NULL | Human-readable description |
+| event_data | LONGTEXT | Yes | NULL | Additional event data in JSON |
+| actor_user_id | BIGINT UNSIGNED | Yes | NULL | Responsible WordPress user |
+| created_at | DATETIME | No | - | Event timestamp |
 
-- WooCommerce manages the product catalogue.
-- WooCommerce manages customer accounts.
-- WooCommerce manages checkout and payment processing.
-- Rental bookings are managed independently by the plugin.
-- Booking items reference WooCommerce product IDs.
-- Historical rental prices must be preserved.
-- Different booking items may have different rental dates.
-- Multiple products must be supported in one booking.
-- Inventory is quantity-based in version 1.
-- Temporary inventory holds must expire.
-- Booking activity must be auditable.
-- Database table names must use the dynamic WordPress prefix.
-- Client-specific names must never be hardcoded.
-- Individual equipment-unit tracking may be introduced in a future version without redesigning the booking system.
+## 8.2 Indexes
 
-## 4. Rental Date and Availability Rules
+- PRIMARY KEY (`id`)
+- KEY (`entity_type`, `entity_id`)
+- KEY (`event_type`)
+- KEY (`actor_user_id`)
+- KEY (`created_at`)
 
-### 4.1 Date Convention
+## 8.3 Entity types
 
-The plugin uses an inclusive start date and exclusive end date.
+- `booking`
+- `application`
+- `availability_override`
 
-- Rental start date is included in the rental period.
-- Rental end date is excluded from the rental period.
-- Rental duration is calculated as the difference between the end date and start date.
-- A rental from 12 November to 15 November is charged for 3 days.
-- Consecutive bookings may share a boundary date.
+## 8.4 Example events
 
-### 4.2 Rental Duration Calculation
+- `booking_created`
+- `booking_confirmed`
+- `deposit_received`
+- `balance_payment_received`
+- `booking_cancelled`
+- `booking_completed`
+- `equipment_prepared`
+- `equipment_collected`
+- `equipment_returned`
+- `equipment_damaged`
+- `availability_override_created`
+- `availability_override_updated`
+- `availability_override_deleted`
+- `customer_approved`
+- `customer_rejected`
+- `customer_approval_revoked`
+
+Event records must not be edited or deleted through normal plugin operations.
+
+---
+
+# 9. WooCommerce Order Relationship
+
+The WooCommerce order and rental booking are separate but linked concepts.
+
+## 9.1 Relationship rules
+
+- Each rental booking has one WooCommerce order.
+- One WooCommerce order represents exactly one rental booking.
+- One booking can contain multiple equipment products.
+- Each booking item references its WooCommerce product.
+- WooCommerce manages checkout, order totals and payment transactions.
+- The plugin manages rental dates, availability and operational status.
+- The WooCommerce order relationship must be preserved throughout the booking lifecycle.
+
+## 9.2 Partial payments
+
+A single WooCommerce order must support the booking deposit followed by the remaining balance.
+
+The plugin must integrate with a compatible WooCommerce partial-payment workflow or implement a suitable custom payment integration.
+
+The system must:
+
+- Record the required deposit amount.
+- Verify successful deposit payment.
+- Confirm the booking after the required deposit is received.
+- Track rental payments received.
+- Calculate the outstanding balance.
+- Allow the outstanding balance to be paid against the same order.
+- Never treat a deposit-only payment as full payment.
+
+WooCommerce order payment records and transaction metadata remain the source of truth for payment transactions.
+
+No separate custom payment table is required in Version 1.
+
+---
+
+# 10. Rental Date and Availability Rules
+
+## 10.1 Rental date convention
+
+Rental periods use an inclusive start date and exclusive end date.
+
+Example:
+
+- Rental start: 12 November
+- Rental end: 15 November
+- Billable days: 3
+
+The customer is charged for 12, 13 and 14 November.
+
+The end date is not charged.
+
+Consecutive bookings may share a boundary date.
+
+## 10.2 Duration calculation
+
+Rental duration is calculated using the difference between the start and end dates.
+
+PHP implementation:
 
 ```php
 $start = new DateTime( $rental_start_date );
@@ -235,9 +525,9 @@ $end   = new DateTime( $rental_end_date );
 $rental_days = $start->diff( $end )->days;
 ```
 
-The rental end date must be later than the rental start date.
+The end date must always be later than the start date.
 
-### 4.3 Availability Overlap
+## 10.3 Overlapping bookings
 
 Two rental periods overlap when:
 
@@ -246,201 +536,248 @@ $existing_start < $requested_end
 && $existing_end > $requested_start;
 ```
 
-This allows consecutive bookings without incorrectly treating their shared boundary date as an overlap.
+This ensures consecutive bookings can share a boundary date without being considered overlapping.
 
-### 4.4 Inventory Availability
+## 10.4 Inventory calculation
 
-Available inventory must account for:
+Available inventory is calculated using:
 
-- Total product inventory quantity.
-- Confirmed rental bookings.
-- Active temporary inventory holds.
-- Maintenance restrictions.
-- Manual availability blocks.
-- Equipment that has not yet been returned.
+`Available = Total inventory - Booked quantity - Active holds - Blocked quantity`
 
-The system must not allow the total allocated quantity to exceed available inventory.
+Availability must consider:
 
-### 4.5 Equipment Returns
+- WooCommerce product inventory quantity.
+- Confirmed rental allocations.
+- Active temporary checkout holds.
+- Maintenance blocks.
+- Damage blocks.
+- Internal reservations.
+- Equipment that has not actually been returned.
 
-- A booking's scheduled end date does not automatically mean equipment has been returned.
-- Equipment must be physically checked in before it can be released back into available inventory.
-- Overdue or unreturned equipment must remain unavailable.
-- Returned equipment requiring inspection or maintenance must remain unavailable until cleared.
+## 10.5 Actual returns
 
-## 5. Deposit and Payment Rules
+A scheduled rental end date does not automatically release inventory.
 
+Equipment remains unavailable until its actual return is recorded and the required return workflow is completed.
 
-### 5.1 Booking Deposits
+---
 
-Booking deposits are upfront payments towards the rental cost.
+# 11. Temporary Inventory Holds
 
-Each rental business must be able to configure its booking deposit requirements independently.
+Temporary holds prevent simultaneous customers from booking the same available stock during checkout.
 
-#### Supported Calculation Methods
+## 11.1 Hold duration
 
-- `percentage`: A percentage of the rental subtotal.
-- `fixed`: A fixed monetary amount.
+The default hold duration is 30 minutes.
 
-#### Deposit Calculation Rules
+The expiry timestamp is stored in:
 
-- Percentage deposits are calculated using the rental subtotal.
-- The rental subtotal includes equipment rental charges and applicable rental add-ons.
-- Refundable security deposits are excluded from the booking deposit calculation.
-- The plugin must calculate the required booking deposit automatically.
-- The remaining rental balance is calculated by subtracting the booking deposit from the rental subtotal.
-- The security deposit is added separately to the amount payable upfront.
-- Currency rounding must follow the applicable currency's precision.
+`hold_expires_at`
 
-#### Calculation Example
+## 11.2 Hold lifecycle
 
-| Item | Amount |
-|---|---:|
-| Equipment rental | R3,000 |
-| Rental add-ons | R500 |
-| Rental subtotal | R3,500 |
-| Booking deposit (30%) | R1,050 |
-| Outstanding rental balance | R2,450 |
-| Refundable security deposit | R1,000 |
-| Total payable upfront | R2,050 |
+1. Customer selects rental equipment and dates.
+2. The system validates availability.
+3. The customer proceeds to checkout.
+4. The plugin creates the booking and temporary inventory allocation.
+5. The 30-minute expiry period begins.
+6. The customer pays the required booking deposit.
+7. Successful payment confirms the booking.
+8. Expired or abandoned holds are released.
 
-#### Historical Records
+## 11.3 Hold expiration
 
-- Deposit settings must be configurable independently for each installation.
-- The deposit method, configured value and calculated amount must be preserved in each booking.
-- Changes to deposit settings must not affect existing bookings.
-- Booking deposits and security deposits must be tracked separately.
-- WooCommerce manages payment processing.
-- The plugin manages rental-specific payment calculations.
+If payment has not succeeded before expiry:
 
+- The booking becomes `expired`.
+- The inventory allocation is released.
+- The customer must check availability again before retrying.
 
-### 5.2 Security Deposits
+A late payment must not automatically confirm a booking if the inventory has already been released. The system must revalidate availability and handle payment reconciliation safely.
 
-A security deposit is a refundable amount collected to protect against damage, loss or late returns.
+## 11.4 Pending customer approval
 
-- Security deposits must be tracked separately from rental charges.
-- Security deposits must not be included in rental revenue.
-- Security deposits must be recorded independently from booking deposits.
-- Refunds must be recorded when equipment has been inspected and cleared.
-- Any deductions must be documented with a reason and amount.
+Customers awaiting first-time approval do not reserve inventory for 30 minutes.
 
-### 5.3 Payment Records
+The hold starts only when an approved customer enters checkout.
 
-- WooCommerce manages payment transactions.
-- The plugin manages rental-specific financial calculations.
-- Booking totals must preserve historical prices.
-- Changes to current WooCommerce product prices must not change existing bookings.
-- Payment status and rental operational status must remain separate.
+## 11.5 Concurrency protection
 
-## 6. Booking and Operational Statuses
+Inventory allocation must be protected against simultaneous checkout requests.
 
-### 6.1 Booking Statuses
+Implementation must use appropriate database transactions and row-level locking.
 
-The booking workflow must support:
+When processing multiple products, lock inventory records in a consistent order to reduce deadlock risk.
 
-- `pending_approval`
-- `awaiting_deposit`
-- `confirmed`
-- `preparing`
-- `collected`
-- `returned`
-- `completed`
-- `cancelled`
-- `rejected`
-- `overdue`
-- `under_inspection`
+Availability must be recalculated while the relevant inventory records are locked, before creating a hold.
 
-### 6.2 Status Management
+---
 
-- Status transitions must follow defined business rules.
-- Important status changes must be recorded in the booking events table.
-- WooCommerce order status must not automatically replace the rental booking status.
-- Payment events and operational events must be tracked independently.
-- Only authorised users may perform administrative status changes.
+# 12. Booking and Equipment Status Workflows
 
-## 7. Temporary Inventory Holds
+Booking status and booking item status are independent.
 
-Temporary inventory holds prevent multiple customers from reserving the same available equipment during checkout.
+A booking can contain multiple items with different collection and return progress.
 
-Rules:
+## 12.1 Booking statuses
 
-- Inventory must be temporarily held during the checkout process.
-- Holds must have an expiry timestamp.
-- Expired holds must no longer reduce available inventory.
-- Successful deposit payment must transition the booking according to the configured confirmation workflow.
-- Failed, abandoned or unpaid checkouts must release their inventory holds.
-- The system must prevent duplicate inventory allocation.
+| Status | Description |
+|---|---|
+| pending_approval | Customer approval required |
+| awaiting_deposit | Waiting for required deposit |
+| confirmed | Required deposit received |
+| in_progress | Rental operations underway |
+| completed | All equipment returned and booking closed |
+| cancelled | Booking cancelled |
+| rejected | Booking or application rejected |
+| expired | Checkout hold expired |
 
-The initial implementation may use booking records and `hold_expires_at` to manage temporary holds.
+## 12.2 Booking item statuses
 
-## 8. Customer Approval Workflow
+| Status | Description |
+|---|---|
+| pending | Not yet confirmed |
+| confirmed | Item allocated |
+| preparing | Equipment being prepared |
+| collected | Equipment collected by customer |
+| returned | Equipment physically returned |
+| under_inspection | Equipment awaiting inspection |
+| completed | Return process completed |
+| overdue | Equipment not returned by expected date |
+| cancelled | Item cancelled |
+| damaged | Damage identified |
 
-First-time customers must be approved before completing a rental booking.
+## 12.3 Status management
 
-Rules:
+- Booking status represents the overall booking workflow.
+- Item status represents individual equipment operations.
+- A booking must not be marked completed while any item remains unreturned or under inspection.
+- Actual collection and return timestamps must be recorded.
+- Overdue status must be based on the expected return date and actual return status.
 
-- Customers must have an approved application before checkout.
-- Having a WooCommerce customer account does not automatically grant approval.
-- Pending or rejected customers must not bypass the approval process.
-- Customer applications must be linked to WooCommerce customer IDs.
-- Approval must preserve the customer's cart, rental dates, quantities and selected add-ons.
-- After approval, the customer must be able to continue the booking process.
+---
 
-## 9. Database Relationships
+# 13. Financial and Deposit Rules
 
-The custom tables use the following logical relationships:
+## 13.1 WooCommerce financial responsibility
 
-- One booking can contain multiple booking items.
-- One booking item can contain multiple add-ons.
-- One booking can have multiple booking events.
-- One customer can have multiple applications over time.
-- One customer can have multiple bookings.
-- One WooCommerce order may be linked to a rental booking.
-- Each booking item references a WooCommerce product.
-- Availability overrides reference WooCommerce products.
+WooCommerce owns:
 
-Relationships must be enforced through application-level validation.
+- Taxes.
+- Discounts and coupons.
+- Order totals.
+- Payment transactions.
+- Currency configuration.
+- Payment gateway integration.
 
-Database indexes should support common lookups, especially:
+The plugin must use WooCommerce-calculated amounts rather than implementing a separate tax or coupon engine.
 
-- Booking number.
-- WooCommerce order ID.
-- Customer ID.
-- Booking status.
-- Booking item booking ID.
-- Product ID and rental dates.
-- Booking event booking ID and creation date.
-- Application customer ID and application status.
+## 13.2 Booking deposit
 
-## 10. Database Implementation Standards
+The booking deposit supports two calculation methods:
 
-- Use `$wpdb` for database operations.
-- Use `$wpdb->prefix` when creating custom table names.
-- Use WordPress database APIs and `dbDelta()` for table creation and updates.
-- Maintain a database schema version.
-- Run database migrations during plugin activation or controlled version upgrades.
-- Use appropriate data types, indexes and unique constraints.
-- Sanitize and validate all incoming data.
-- Use prepared statements for database queries.
-- Store monetary values using an appropriate fixed-precision decimal representation.
-- Store dates consistently using the WordPress site's configured timezone rules.
-- Avoid unnecessary duplication of WooCommerce data.
-- Do not use hardcoded client-specific database names or identifiers.
+- `percentage`
+- `fixed`
 
-## 11. Future Enhancements
+The configured method, configured value and calculated amount must be saved as booking snapshots.
 
-The initial version uses quantity-based inventory.
+Changes to deposit settings must not modify existing bookings.
 
-Future versions may introduce:
+The booking deposit is calculated from the applicable rental charges, including rental add-ons and excluding the refundable security deposit.
 
-- Individual equipment-unit tracking.
+The final amount must respect WooCommerce discounts, taxes and currency rounding.
+
+## 13.3 Remaining balance
+
+The customer pays the booking deposit first.
+
+The remaining rental balance is payable later against the same WooCommerce order.
+
+The outstanding balance is:
+
+`Rental total - Rental payments received`
+
+The balance must never include refundable security deposits.
+
+## 13.4 Security deposit
+
+The security deposit is separate from rental charges.
+
+It may be:
+
+- Collected.
+- Refunded fully.
+- Refunded partially.
+- Deducted for damage or other applicable charges.
+
+Security deposit transactions must not be confused with rental payments.
+
+---
+
+# 14. Relationships Summary
+
+| Parent | Child | Relationship |
+|---|---|---|
+| WordPress customer | Bookings | One customer to many bookings |
+| Customer application | Bookings | One application may relate to multiple bookings |
+| WooCommerce order | Booking | One-to-one |
+| Booking | Booking items | One-to-many |
+| WooCommerce product | Booking items | One-to-many |
+| Booking item | Booking add-ons | One-to-many |
+| WooCommerce product | Availability overrides | One-to-many |
+| Booking | Booking events | One-to-many |
+| Application | Booking events | One-to-many |
+| Availability override | Booking events | One-to-many |
+
+Relationships are validated by plugin application logic rather than database foreign key constraints.
+
+---
+
+# 15. Future Enhancements
+
+The Version 1 database architecture should allow future extension without redesigning the main booking model.
+
+Possible future features:
+
+- Individual equipment unit tracking.
 - Serial numbers and asset identifiers.
-- Individual equipment availability calendars.
-- Equipment condition reports.
-- Detailed maintenance schedules.
-- Damage reports and supporting images.
-- Advanced payment and refund tracking.
-- Automated customer notifications.
-- Rental analytics and operational dashboards.
+- Individual equipment maintenance history.
+- Advanced damage assessments.
+- Automated overdue notifications.
+- Additional rental pricing models.
+- Multiple collection and return locations.
+- Advanced reporting and analytics.
 
-Future enhancements should extend the existing architecture without requiring a complete redesign of the booking system.
+Individual equipment tracking may introduce a future `equipment_units` table.
+
+It is not part of Version 1.
+
+---
+
+# 16. Version 1 Implementation Scope
+
+The first implementation will include:
+
+- Six custom database tables.
+- WooCommerce product integration.
+- Customer approval workflow.
+- Multiple equipment items per booking.
+- Per-item rental dates and quantities.
+- Per-item add-ons.
+- Quantity-based inventory availability.
+- Manual availability overrides.
+- Temporary 30-minute checkout holds.
+- Booking deposit and balance tracking.
+- Security deposit tracking.
+- Equipment collection and return tracking.
+- Audit event history.
+- Database schema versioning and migrations.
+
+**Implementation sequence:**
+
+1. Finalise and review this database specification.
+2. Create the database installer.
+3. Implement schema versioning and activation.
+4. Verify all six tables in the staging database.
+5. Add database access and repository classes.
+6. Implement inventory availability and booking workflows.

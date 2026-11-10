@@ -1,4 +1,5 @@
-﻿<?php
+﻿
+<?php
 /**
  * Plugin Name: PT Equipment Rental Manager
  * Plugin URI: https://pronouncedtech.com/
@@ -14,32 +15,37 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-/**
- * Plugin version.
- */
 define( 'PT_ERM_VERSION', '0.1.0' );
-
-/**
- * Plugin directory path.
- */
 define( 'PT_ERM_PATH', plugin_dir_path( __FILE__ ) );
-
-/**
- * Plugin directory URL.
- */
 define( 'PT_ERM_URL', plugin_dir_url( __FILE__ ) );
+define( 'PT_ERM_BASENAME', plugin_basename( __FILE__ ) );
 
 /**
- * Plugin directory name.
+ * Load database classes.
  */
-define( 'PT_ERM_BASENAME', plugin_basename( __FILE__ ) );
+require_once PT_ERM_PATH . 'includes/Database/Schema.php';
+require_once PT_ERM_PATH . 'includes/Database/Installer.php';
+require_once PT_ERM_PATH . 'includes/Database/Migrations.php';
+require_once PT_ERM_PATH . 'includes/Products/ProductRentalSettings.php';
+
+/**
+ * Plugin activation.
+ */
+register_activation_hook(
+    __FILE__,
+    array( 'PT_ERM_Installer', 'install' )
+);
 
 /**
  * Plugin initialization.
  */
 function pt_erm_init() {
 
-    // Plugin components will be loaded here.
+    PT_ERM_Migrations::maybe_run();
+
+    if ( class_exists( 'WooCommerce' ) ) {
+        PT_ERM_Product_Rental_Settings::init();
+    }
 
 }
 

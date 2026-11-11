@@ -1,4 +1,3 @@
-
 <?php
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,7 +15,7 @@ class PT_ERM_Schema {
     /**
      * Current database schema version.
      */
-    const VERSION = '1.0.0';
+    const VERSION = '1.1.0';
 
     /**
      * Return all custom database table names.
@@ -150,17 +149,20 @@ class PT_ERM_Schema {
             "CREATE TABLE {$tables['applications']} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
                 customer_id bigint(20) unsigned NOT NULL,
-                application_status varchar(30) NOT NULL DEFAULT 'pending',
+                application_status varchar(30) NOT NULL DEFAULT 'draft',
                 business_name varchar(255) DEFAULT NULL,
                 application_data longtext DEFAULT NULL,
                 admin_notes text DEFAULT NULL,
                 reviewed_by bigint(20) unsigned DEFAULT NULL,
                 reviewed_at datetime DEFAULT NULL,
+                submitted_at datetime DEFAULT NULL,
+                last_saved_at datetime DEFAULT NULL,
                 created_at datetime NOT NULL,
                 updated_at datetime NOT NULL,
                 PRIMARY KEY  (id),
                 KEY customer_id (customer_id),
-                KEY application_status (application_status)
+                KEY application_status (application_status),
+                KEY customer_status (customer_id, application_status)
             ) $charset_collate;",
 
             // 6. Booking and application events.

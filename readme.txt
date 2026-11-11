@@ -7,7 +7,7 @@ Requires PHP: 8.0
 Stable tag: 0.1.0
 License: GPL-2.0-or-later
 
-A reusable equipment rental management system for WordPress.
+Manage equipment rentals, bookings, availability, and rental operations directly from WooCommerce.
 
 == Description ==
 

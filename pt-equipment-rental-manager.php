@@ -1,15 +1,14 @@
-﻿
 <?php
 /**
  * Plugin Name: PT Equipment Rental Manager
  * Plugin URI: https://pronouncedtech.com/
- * Description: A reusable equipment rental management system for WordPress.
+ * Description: Manage equipment rentals, bookings, availability, and rental operations directly from WooCommerce.
  * Version: 0.1.0
  * Author: PronouncedTech
  * Author URI: https://pronouncedtech.com/
  * Text Domain: pt-equipment-rental-manager
  * Domain Path: /languages
- */
+ **/
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;

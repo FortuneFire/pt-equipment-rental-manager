@@ -1,4 +1,3 @@
-
 <?php
 /**
  * Handles the customer-facing rental portal.
@@ -135,6 +134,14 @@ class PT_ERM_Customer_Portal {
             PT_ERM_URL . 'assets/css/customer-portal.css',
             array(),
             PT_ERM_VERSION
+        );
+
+        wp_enqueue_script(
+            'pt-erm-customer-portal',
+            PT_ERM_URL . 'assets/js/customer-portal.js',
+            array(),
+            PT_ERM_VERSION,
+            true
         );
 
     }

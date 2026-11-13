@@ -25,14 +25,53 @@ define( 'PT_ERM_BASENAME', plugin_basename( __FILE__ ) );
 require_once PT_ERM_PATH . 'includes/Database/Schema.php';
 require_once PT_ERM_PATH . 'includes/Database/Installer.php';
 require_once PT_ERM_PATH . 'includes/Database/Migrations.php';
+
+/**
+ * Load product functionality.
+ */
 require_once PT_ERM_PATH . 'includes/Products/ProductRentalSettings.php';
+
+/**
+ * Load application classes.
+ */
+require_once PT_ERM_PATH . 'includes/Applications/ApplicationRepository.php';
+require_once PT_ERM_PATH . 'includes/Applications/ApplicationValidation.php';
+require_once PT_ERM_PATH . 'includes/Applications/ApplicationUploads.php';
+require_once PT_ERM_PATH . 'includes/Applications/ApplicationForm.php';
+require_once PT_ERM_PATH . 'includes/Applications/ApplicationHandler.php';
+require_once PT_ERM_PATH . 'includes/Customers/CustomerAccess.php';
+require_once PT_ERM_PATH . 'includes/Customers/CustomerPortal.php';
 
 /**
  * Plugin activation.
  */
+function pt_erm_activate() {
+
+    PT_ERM_Installer::install();
+
+    PT_ERM_Customer_Portal::register_endpoints();
+
+    flush_rewrite_rules();
+
+}
+
 register_activation_hook(
     __FILE__,
-    array( 'PT_ERM_Installer', 'install' )
+    'pt_erm_activate'
+);
+
+/**
+ * Plugin deactivation.
+ */
+function pt_erm_deactivate() {
+
+    flush_rewrite_rules();
+
+}
+
+register_deactivation_hook(
+    __FILE__,
+    'pt_erm_deactivate'
 );
 
 /**
@@ -45,6 +84,11 @@ function pt_erm_init() {
     if ( class_exists( 'WooCommerce' ) ) {
         PT_ERM_Product_Rental_Settings::init();
     }
+
+    PT_ERM_Application_Form::init();
+    PT_ERM_Application_Handler::init();
+    PT_ERM_Customer_Access::init();
+    PT_ERM_Customer_Portal::init();
 
 }
 

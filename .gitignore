@@ -24,3 +24,6 @@ desktop.ini
 # Test and coverage output
 .phpunit.cache/
 coverage/
+
+# Generated plugin packages
+*.zip

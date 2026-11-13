@@ -1,0 +1,242 @@
+
+/* =====================================================
+   PT Equipment Rental Manager - Customer Portal
+   ===================================================== */
+
+:root {
+    --pt-erm-primary: #4B10BC;
+    --pt-erm-accent: #F62D72;
+    --pt-erm-background: #F7F6FA;
+    --pt-erm-surface: #FFFFFF;
+    --pt-erm-text: #252235;
+    --pt-erm-muted: #777185;
+    --pt-erm-border: #E9E4F0;
+}
+
+/* Portal wrapper */
+
+.woocommerce-account .woocommerce {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+}
+
+/* Navigation sidebar */
+
+.woocommerce-MyAccount-navigation {
+    float: none;
+    width: 100%;
+    background: var(--pt-erm-surface);
+    border: 1px solid var(--pt-erm-border);
+    border-radius: 14px;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.woocommerce-MyAccount-navigation ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.woocommerce-MyAccount-navigation li {
+    margin: 0 0 5px;
+    padding: 0;
+}
+
+.woocommerce-MyAccount-navigation li a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    color: var(--pt-erm-text);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 9px;
+    transition: background .2s ease, color .2s ease;
+}
+
+.woocommerce-MyAccount-navigation li a:hover {
+    background: #F2EDFC;
+    color: var(--pt-erm-primary);
+}
+
+.woocommerce-MyAccount-navigation li.is-active a {
+    background: var(--pt-erm-primary);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+/* Sign out */
+
+.woocommerce-MyAccount-navigation
+li.woocommerce-MyAccount-navigation-link--customer-logout {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--pt-erm-border);
+}
+
+.woocommerce-MyAccount-navigation
+li.woocommerce-MyAccount-navigation-link--customer-logout a {
+    color: var(--pt-erm-accent);
+}
+
+.woocommerce-MyAccount-navigation
+li.woocommerce-MyAccount-navigation-link--customer-logout a:hover {
+    background: #FFF0F4;
+}
+
+/* Main content */
+
+.woocommerce-MyAccount-content {
+    float: none;
+    width: 100%;
+    min-width: 0;
+    color: var(--pt-erm-text);
+}
+
+.woocommerce-MyAccount-content > *:first-child {
+    margin-top: 0;
+}
+
+/* Page headings */
+
+.woocommerce-MyAccount-content h1,
+.woocommerce-MyAccount-content h2,
+.woocommerce-MyAccount-content h3 {
+    color: var(--pt-erm-text);
+}
+
+/* Tables */
+
+.woocommerce-MyAccount-content table.shop_table {
+    width: 100%;
+    border: 1px solid var(--pt-erm-border);
+    border-radius: 12px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    background: var(--pt-erm-surface);
+}
+
+.woocommerce-MyAccount-content table.shop_table th,
+.woocommerce-MyAccount-content table.shop_table td {
+    padding: 14px 16px;
+    border-color: var(--pt-erm-border);
+}
+
+/* Buttons */
+
+.woocommerce-MyAccount-content .button,
+.woocommerce-MyAccount-content button.button,
+.woocommerce-MyAccount-content input.button {
+    background: var(--pt-erm-primary);
+    color: #FFFFFF;
+    border: 1px solid var(--pt-erm-primary);
+    border-radius: 8px;
+    padding: 11px 20px;
+    font-weight: 600;
+    transition: background .2s ease, border-color .2s ease;
+}
+
+.woocommerce-MyAccount-content .button:hover,
+.woocommerce-MyAccount-content button.button:hover,
+.woocommerce-MyAccount-content input.button:hover {
+    background: #390B91;
+    border-color: #390B91;
+    color: #FFFFFF;
+}
+
+/* Form fields */
+
+.woocommerce-MyAccount-content input[type="text"],
+.woocommerce-MyAccount-content input[type="email"],
+.woocommerce-MyAccount-content input[type="password"],
+.woocommerce-MyAccount-content input[type="tel"],
+.woocommerce-MyAccount-content textarea,
+.woocommerce-MyAccount-content select {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--pt-erm-border);
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: var(--pt-erm-text);
+    box-sizing: border-box;
+}
+
+.woocommerce-MyAccount-content input:focus,
+.woocommerce-MyAccount-content textarea:focus,
+.woocommerce-MyAccount-content select:focus {
+    outline: none;
+    border-color: var(--pt-erm-primary);
+    box-shadow: 0 0 0 3px rgba(75, 16, 188, .10);
+}
+
+/* Notices */
+
+.woocommerce-MyAccount-content .woocommerce-info,
+.woocommerce-MyAccount-content .woocommerce-message,
+.woocommerce-MyAccount-content .woocommerce-error {
+    border-radius: 10px;
+    border-top: 3px solid var(--pt-erm-primary);
+    padding: 16px 18px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+
+    .woocommerce-account .woocommerce {
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 20px;
+    }
+
+}
+
+@media (max-width: 767px) {
+
+    .woocommerce-account .woocommerce {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .woocommerce-MyAccount-navigation {
+        padding: 10px;
+    }
+
+    .woocommerce-MyAccount-navigation ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .woocommerce-MyAccount-navigation li {
+        margin: 0;
+    }
+
+    .woocommerce-MyAccount-navigation li a {
+        padding: 9px 12px;
+        font-size: 13px;
+    }
+
+    .woocommerce-MyAccount-navigation
+    li.woocommerce-MyAccount-navigation-link--customer-logout {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .woocommerce-MyAccount-content {
+        width: 100%;
+    }
+
+    .woocommerce-MyAccount-content table.shop_table {
+        font-size: 13px;
+    }
+
+}

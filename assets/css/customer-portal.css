@@ -1,29 +1,40 @@
 
 /* =========================================================
    PT EQUIPMENT RENTAL MANAGER
-   Customer Portal Styles
+   Premium Customer Portal
    ========================================================= */
 
+
 /* ---------------------------------------------------------
-   1. DESIGN TOKENS
+   1. DESIGN SYSTEM
    --------------------------------------------------------- */
 
 :root {
+    /* Brand */
     --pt-erm-primary: #4B10BC;
     --pt-erm-primary-dark: #390B91;
-    --pt-erm-primary-light: #F2EDFC;
+    --pt-erm-primary-light: #F1EBFC;
 
     --pt-erm-accent: #F62D72;
     --pt-erm-accent-light: #FFF0F5;
 
-    --pt-erm-background: #F7F6FA;
+    /* Surfaces */
+    --pt-erm-background: #F5F3F8;
     --pt-erm-surface: #FFFFFF;
+    --pt-erm-surface-soft: #FAF9FC;
+    --pt-erm-field: #F7F5FA;
+    --pt-erm-field-hover: #F1EEF6;
 
+    /* Typography */
     --pt-erm-text: #252235;
     --pt-erm-muted: #777185;
+    --pt-erm-subtle: #9892A4;
 
-    --pt-erm-border: #E9E4F0;
+    /* Borders */
+    --pt-erm-border: #E8E3EF;
+    --pt-erm-border-strong: #DCD5E7;
 
+    /* Status */
     --pt-erm-success: #16845B;
     --pt-erm-success-light: #EAF7F1;
 
@@ -33,27 +44,34 @@
     --pt-erm-danger: #C93650;
     --pt-erm-danger-light: #FFF0F2;
 
-    --pt-erm-radius-sm: 8px;
-    --pt-erm-radius-md: 12px;
-    --pt-erm-radius-lg: 16px;
+    /* Shape */
+    --pt-erm-radius-sm: 9px;
+    --pt-erm-radius-md: 13px;
+    --pt-erm-radius-lg: 17px;
 
+    /* Elevation */
     --pt-erm-shadow:
-        0 4px 18px rgba(37, 34, 53, 0.04);
+        0 2px 5px rgba(37, 34, 53, 0.025),
+        0 8px 24px rgba(37, 34, 53, 0.045);
 
-    --pt-erm-transition:
-        all 0.2s ease;
+    --pt-erm-shadow-hover:
+        0 4px 12px rgba(37, 34, 53, 0.04),
+        0 12px 28px rgba(37, 34, 53, 0.07);
+
+    /* Interaction */
+    --pt-erm-transition: 0.2s ease;
 }
 
 
 /* ---------------------------------------------------------
-   2. PORTAL BASE
+   2. PAGE FOUNDATION
    --------------------------------------------------------- */
 
 body.woocommerce-account {
     background-color: var(--pt-erm-background);
 }
 
-.woocommerce-account .site-main {
+body.woocommerce-account .site-main {
     background-color: var(--pt-erm-background);
 }
 
@@ -67,10 +85,12 @@ body.woocommerce-account {
     margin: 0 auto;
     color: var(--pt-erm-text);
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.65;
 }
 
-.woocommerce-account .woocommerce * {
+.woocommerce-account .woocommerce *,
+.woocommerce-account .woocommerce *::before,
+.woocommerce-account .woocommerce *::after {
     box-sizing: border-box;
 }
 
@@ -81,6 +101,7 @@ body.woocommerce-account {
     color: var(--pt-erm-text);
     font-weight: 700;
     line-height: 1.3;
+    letter-spacing: -0.025em;
 }
 
 .woocommerce-account .woocommerce p {
@@ -89,14 +110,14 @@ body.woocommerce-account {
 
 
 /* ---------------------------------------------------------
-   3. PORTAL LAYOUT
+   3. MAIN PORTAL LAYOUT
    --------------------------------------------------------- */
 
 .woocommerce-account .woocommerce {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-columns: 245px minmax(0, 1fr);
     align-items: start;
-    gap: 28px;
+    gap: 26px;
 }
 
 /* Navigation wrapper */
@@ -106,16 +127,17 @@ body.woocommerce-account {
     min-width: 0;
 }
 
-/* Main content */
+/* Main content panel */
 
 .woocommerce-account .woocommerce-MyAccount-content {
     width: 100%;
     min-width: 0;
-    padding: 28px;
-    background-color: var(--pt-erm-surface);
+    padding: 32px;
+    background: var(--pt-erm-surface);
     border: 1px solid var(--pt-erm-border);
     border-radius: var(--pt-erm-radius-lg);
     box-shadow: var(--pt-erm-shadow);
+    transition: box-shadow var(--pt-erm-transition);
 }
 
 
@@ -125,8 +147,8 @@ body.woocommerce-account {
 
 .woocommerce-account .woocommerce-MyAccount-navigation {
     width: 100%;
-    padding: 14px;
-    background-color: var(--pt-erm-surface);
+    padding: 13px;
+    background: var(--pt-erm-surface);
     border: 1px solid var(--pt-erm-border);
     border-radius: var(--pt-erm-radius-lg);
     box-shadow: var(--pt-erm-shadow);
@@ -150,39 +172,47 @@ body.woocommerce-account {
 .woocommerce-account .woocommerce-MyAccount-navigation a {
     display: flex;
     align-items: center;
-    min-height: 44px;
-    padding: 11px 13px;
+    min-height: 45px;
+    padding: 11px 14px;
     border-radius: var(--pt-erm-radius-sm);
     color: var(--pt-erm-muted);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
     text-decoration: none;
-    transition: var(--pt-erm-transition);
+    transition:
+        background-color var(--pt-erm-transition),
+        color var(--pt-erm-transition),
+        transform var(--pt-erm-transition);
 }
 
 .woocommerce-account .woocommerce-MyAccount-navigation a:hover {
     background-color: var(--pt-erm-primary-light);
     color: var(--pt-erm-primary);
+    transform: translateX(2px);
 }
 
-.woocommerce-account .woocommerce-MyAccount-navigation
-.is-active > a {
+/* Active navigation */
+
+.woocommerce-account
+.woocommerce-MyAccount-navigation .is-active > a {
     background-color: var(--pt-erm-primary);
     color: #FFFFFF;
+    box-shadow: 0 3px 9px rgba(75, 16, 188, 0.16);
 }
 
-.woocommerce-account .woocommerce-MyAccount-navigation
-.is-active > a:hover {
+.woocommerce-account
+.woocommerce-MyAccount-navigation .is-active > a:hover {
     background-color: var(--pt-erm-primary-dark);
     color: #FFFFFF;
+    transform: none;
 }
 
 /* Sign Out */
 
 .woocommerce-account
 .woocommerce-MyAccount-navigation-link--customer-logout {
-    margin-top: 18px !important;
+    margin-top: 17px !important;
     padding-top: 12px !important;
     border-top: 1px solid var(--pt-erm-border);
 }
@@ -196,14 +226,13 @@ body.woocommerce-account {
 .woocommerce-MyAccount-navigation-link--customer-logout > a:hover {
     background-color: var(--pt-erm-accent-light);
     color: var(--pt-erm-accent);
+    transform: none;
 }
 
 
 /* ---------------------------------------------------------
-   5. MOBILE NAVIGATION DROPDOWN
+   5. MOBILE NAVIGATION
    --------------------------------------------------------- */
-
-/* Hidden on desktop */
 
 .pt-erm-mobile-navigation {
     display: none;
@@ -219,30 +248,35 @@ body.woocommerce-account {
         padding: 12px;
     }
 
-    /* Hide original menu only after JS creates dropdown */
-
     .woocommerce-account
     .woocommerce-MyAccount-navigation.pt-erm-mobile-nav-ready ul {
         display: none;
     }
 
-    /* Dropdown */
-
     .pt-erm-mobile-navigation {
         display: block;
         width: 100%;
-        min-height: 48px;
+        min-height: 49px;
         margin: 0;
-        padding: 10px 40px 10px 14px;
-        border: 1px solid var(--pt-erm-border);
+        padding: 11px 42px 11px 15px;
+        border: 1px solid var(--pt-erm-border-strong);
         border-radius: var(--pt-erm-radius-sm);
-        background-color: #FFFFFF;
+        background-color: var(--pt-erm-field);
         color: var(--pt-erm-text);
         font-family: inherit;
         font-size: 14px;
         font-weight: 600;
         line-height: 1.4;
         cursor: pointer;
+        transition:
+            background-color var(--pt-erm-transition),
+            border-color var(--pt-erm-transition),
+            box-shadow var(--pt-erm-transition);
+    }
+
+    .pt-erm-mobile-navigation:hover {
+        background-color: var(--pt-erm-field-hover);
+        border-color: var(--pt-erm-border-strong);
     }
 
     .pt-erm-mobile-navigation:focus {
@@ -255,22 +289,35 @@ body.woocommerce-account {
 
 
 /* ---------------------------------------------------------
-   6. HEADINGS AND CONTENT
+   6. HEADINGS AND CONTENT HIERARCHY
    --------------------------------------------------------- */
 
 .woocommerce-account .woocommerce-MyAccount-content > h2,
 .woocommerce-account .woocommerce-MyAccount-content > h3 {
-    margin: 0 0 20px;
-    font-size: 21px;
+    margin: 0 0 22px;
+    color: var(--pt-erm-text);
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
 }
 
 .woocommerce-account .woocommerce-MyAccount-content > p {
-    margin: 0 0 16px;
+    margin: 0 0 17px;
     font-size: 14px;
+    line-height: 1.7;
 }
 
 .woocommerce-account .woocommerce-MyAccount-content strong {
     color: var(--pt-erm-text);
+    font-weight: 650;
+}
+
+/* Secondary headings */
+
+.woocommerce-account .woocommerce-MyAccount-content h3 {
+    margin-top: 25px;
+    font-size: 17px;
+    letter-spacing: -0.02em;
 }
 
 
@@ -278,13 +325,16 @@ body.woocommerce-account {
    7. LINKS
    --------------------------------------------------------- */
 
-.woocommerce-account .woocommerce-MyAccount-content a:not(.button) {
+.woocommerce-account
+.woocommerce-MyAccount-content a:not(.button) {
     color: var(--pt-erm-primary);
     font-weight: 600;
     text-decoration: none;
+    transition: color var(--pt-erm-transition);
 }
 
-.woocommerce-account .woocommerce-MyAccount-content a:not(.button):hover {
+.woocommerce-account
+.woocommerce-MyAccount-content a:not(.button):hover {
     color: var(--pt-erm-primary-dark);
     text-decoration: underline;
 }
@@ -301,18 +351,23 @@ body.woocommerce-account {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 42px;
-    padding: 10px 18px;
+    min-height: 43px;
+    padding: 11px 19px;
     border: 1px solid var(--pt-erm-primary);
     border-radius: var(--pt-erm-radius-sm);
     background-color: var(--pt-erm-primary);
     color: #FFFFFF !important;
     font-family: inherit;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 650;
     line-height: 1.3;
     text-decoration: none;
-    transition: var(--pt-erm-transition);
+    box-shadow: 0 2px 5px rgba(75, 16, 188, 0.10);
+    transition:
+        background-color var(--pt-erm-transition),
+        border-color var(--pt-erm-transition),
+        box-shadow var(--pt-erm-transition),
+        transform var(--pt-erm-transition);
 }
 
 .woocommerce-account .woocommerce a.button:hover,
@@ -321,12 +376,15 @@ body.woocommerce-account {
     border-color: var(--pt-erm-primary-dark);
     background-color: var(--pt-erm-primary-dark);
     color: #FFFFFF !important;
+    box-shadow: 0 4px 10px rgba(75, 16, 188, 0.16);
+    transform: translateY(-1px);
 }
 
 .woocommerce-account .woocommerce a.button:disabled,
 .woocommerce-account .woocommerce button.button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    transform: none;
 }
 
 
@@ -336,34 +394,44 @@ body.woocommerce-account {
 
 .woocommerce-account .woocommerce table.shop_table {
     width: 100%;
-    margin: 20px 0;
+    margin: 22px 0;
     border: 1px solid var(--pt-erm-border);
     border-collapse: separate;
     border-spacing: 0;
     border-radius: var(--pt-erm-radius-md);
     overflow: hidden;
-    background-color: #FFFFFF;
+    background-color: var(--pt-erm-surface);
     font-size: 13px;
 }
 
 .woocommerce-account .woocommerce table.shop_table th {
-    padding: 13px 14px;
+    padding: 14px 15px;
+    border: 0;
     border-bottom: 1px solid var(--pt-erm-border);
-    background-color: var(--pt-erm-background);
+    background-color: var(--pt-erm-surface-soft);
     color: var(--pt-erm-muted);
     font-size: 11px;
     font-weight: 700;
     text-align: left;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.045em;
 }
 
 .woocommerce-account .woocommerce table.shop_table td {
-    padding: 14px;
-    border-top: 0;
+    padding: 15px;
+    border: 0;
     border-bottom: 1px solid var(--pt-erm-border);
+    background-color: #FFFFFF;
     color: var(--pt-erm-text);
     vertical-align: middle;
+}
+
+.woocommerce-account .woocommerce table.shop_table tbody tr {
+    transition: background-color var(--pt-erm-transition);
+}
+
+.woocommerce-account .woocommerce table.shop_table tbody tr:hover td {
+    background-color: var(--pt-erm-surface-soft);
 }
 
 .woocommerce-account .woocommerce table.shop_table tr:last-child td {
@@ -376,52 +444,133 @@ body.woocommerce-account {
 
 
 /* ---------------------------------------------------------
-   10. FORMS AND INPUTS
+   10. FORM FIELDS
    --------------------------------------------------------- */
 
 .woocommerce-account .woocommerce form .form-row {
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
+
+/* Labels */
 
 .woocommerce-account .woocommerce form label {
     display: block;
-    margin-bottom: 7px;
+    margin-bottom: 8px;
     color: var(--pt-erm-text);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 650;
+    line-height: 1.4;
 }
 
+/* Inputs, selects and textareas */
+
 .woocommerce-account .woocommerce input.input-text,
+.woocommerce-account .woocommerce input[type="text"],
+.woocommerce-account .woocommerce input[type="email"],
+.woocommerce-account .woocommerce input[type="tel"],
+.woocommerce-account .woocommerce input[type="password"],
+.woocommerce-account .woocommerce input[type="number"],
+.woocommerce-account .woocommerce input[type="date"],
 .woocommerce-account .woocommerce textarea,
 .woocommerce-account .woocommerce select {
+    display: block;
     width: 100%;
-    min-height: 44px;
-    padding: 10px 12px;
+    min-height: 47px;
+    margin: 0;
+    padding: 11px 14px;
     border: 1px solid var(--pt-erm-border);
     border-radius: var(--pt-erm-radius-sm);
-    background-color: #FFFFFF;
+    background-color: var(--pt-erm-field);
     color: var(--pt-erm-text);
     font-family: inherit;
     font-size: 14px;
-    transition: var(--pt-erm-transition);
+    font-weight: 450;
+    line-height: 1.5;
+    box-shadow: inset 0 1px 2px rgba(37, 34, 53, 0.015);
+    transition:
+        background-color var(--pt-erm-transition),
+        border-color var(--pt-erm-transition),
+        box-shadow var(--pt-erm-transition);
 }
 
-.woocommerce-account .woocommerce textarea {
-    min-height: 110px;
-    resize: vertical;
+/* Placeholder */
+
+.woocommerce-account .woocommerce input::placeholder,
+.woocommerce-account .woocommerce textarea::placeholder {
+    color: var(--pt-erm-subtle);
+    opacity: 1;
 }
+
+/* Hover */
+
+.woocommerce-account .woocommerce input.input-text:hover,
+.woocommerce-account .woocommerce textarea:hover,
+.woocommerce-account .woocommerce select:hover {
+    background-color: var(--pt-erm-field-hover);
+    border-color: var(--pt-erm-border-strong);
+}
+
+/* Focus */
 
 .woocommerce-account .woocommerce input.input-text:focus,
 .woocommerce-account .woocommerce textarea:focus,
 .woocommerce-account .woocommerce select:focus {
     outline: none;
+    background-color: #FFFFFF;
     border-color: var(--pt-erm-primary);
-    box-shadow: 0 0 0 3px rgba(75, 16, 188, 0.08);
+    box-shadow: 0 0 0 3px rgba(75, 16, 188, 0.09);
 }
+
+/* Textarea */
+
+.woocommerce-account .woocommerce textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+/* Disabled and read-only fields */
+
+.woocommerce-account .woocommerce input:disabled,
+.woocommerce-account .woocommerce select:disabled,
+.woocommerce-account .woocommerce input[readonly] {
+    background-color: #F0EEF3;
+    color: var(--pt-erm-muted);
+    cursor: not-allowed;
+}
+
+/* Checkboxes and radio buttons */
 
 .woocommerce-account .woocommerce input[type="checkbox"],
 .woocommerce-account .woocommerce input[type="radio"] {
     accent-color: var(--pt-erm-primary);
+}
+
+/* Select2 compatibility */
+
+.woocommerce-account .woocommerce .select2-container--default
+.select2-selection--single {
+    min-height: 47px;
+    padding: 8px 12px;
+    border: 1px solid var(--pt-erm-border);
+    border-radius: var(--pt-erm-radius-sm);
+    background-color: var(--pt-erm-field);
+}
+
+.woocommerce-account .woocommerce .select2-container--default
+.select2-selection--single .select2-selection__rendered {
+    padding-left: 0;
+    color: var(--pt-erm-text);
+    line-height: 29px;
+}
+
+.woocommerce-account .woocommerce .select2-container--default
+.select2-selection--single .select2-selection__arrow {
+    height: 45px;
+}
+
+.woocommerce-account .woocommerce .select2-container--default
+.select2-selection--single:focus {
+    border-color: var(--pt-erm-primary);
 }
 
 
@@ -430,12 +579,15 @@ body.woocommerce-account {
    --------------------------------------------------------- */
 
 .woocommerce-account .woocommerce-notices-wrapper {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
 }
 
-.woocommerce-account .woocommerce-MyAccount-content div.woocommerce-info,
-.woocommerce-account .woocommerce-MyAccount-content div.woocommerce-message,
-.woocommerce-account .woocommerce-MyAccount-content div.woocommerce-error {
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-info,
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-message,
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-error {
     position: relative;
     display: block;
     min-height: 54px;
@@ -443,19 +595,21 @@ body.woocommerce-account {
     padding: 16px 20px 16px 55px !important;
     border: 1px solid var(--pt-erm-border);
     border-radius: var(--pt-erm-radius-md);
-    background-color: var(--pt-erm-background);
+    background-color: var(--pt-erm-surface-soft);
     color: var(--pt-erm-text);
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 1.65;
     list-style: none;
 }
 
-.woocommerce-account
-.woocommerce-MyAccount-content div.woocommerce-info::before,
-.woocommerce-account
-.woocommerce-MyAccount-content div.woocommerce-message::before,
-.woocommerce-account
-.woocommerce-MyAccount-content div.woocommerce-error::before {
+/* Notice icons */
+
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-info::before,
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-message::before,
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-error::before {
     position: absolute;
     top: 19px !important;
     left: 20px !important;
@@ -464,30 +618,36 @@ body.woocommerce-account {
     line-height: 1 !important;
 }
 
-.woocommerce-account
-.woocommerce-MyAccount-content div.woocommerce-info {
-    border-color: #E4DCF5;
+/* Information */
+
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-info {
+    border-color: #E3D9F4;
     background-color: var(--pt-erm-primary-light);
 }
 
-.woocommerce-account
-.woocommerce-MyAccount-content div.woocommerce-message {
+/* Success */
+
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-message {
     border-color: #D7EDE3;
     background-color: var(--pt-erm-success-light);
 }
 
-.woocommerce-account
-.woocommerce-MyAccount-content div.woocommerce-error {
+/* Error */
+
+.woocommerce-account .woocommerce-MyAccount-content
+div.woocommerce-error {
     border-color: #F4D8DE;
     background-color: var(--pt-erm-danger-light);
 }
 
-/* Notice action buttons */
+/* Notice buttons */
 
 .woocommerce-account .woocommerce-info a.button,
 .woocommerce-account .woocommerce-message a.button {
     margin-left: 10px;
-    padding: 7px 12px;
+    padding: 7px 13px;
     min-height: 34px;
     font-size: 12px;
 }
@@ -497,14 +657,19 @@ body.woocommerce-account {
    12. STATUS LABELS
    --------------------------------------------------------- */
 
-.woocommerce-account .woocommerce mark,
-.woocommerce-account .woocommerce .woocommerce-order-overview__order strong {
-    padding: 4px 8px;
+.woocommerce-account .woocommerce mark {
+    padding: 5px 10px;
+    border: 1px solid #E3D9F4;
     border-radius: 20px;
     background-color: var(--pt-erm-primary-light);
     color: var(--pt-erm-primary);
     font-size: 11px;
     font-weight: 700;
+}
+
+.woocommerce-account .woocommerce
+.woocommerce-order-overview__order strong {
+    color: var(--pt-erm-primary);
 }
 
 
@@ -513,13 +678,13 @@ body.woocommerce-account {
    --------------------------------------------------------- */
 
 .woocommerce-account .woocommerce address {
-    padding: 16px;
+    padding: 18px;
     border: 1px solid var(--pt-erm-border);
     border-radius: var(--pt-erm-radius-md);
-    background-color: var(--pt-erm-background);
+    background-color: var(--pt-erm-surface-soft);
     color: var(--pt-erm-muted);
     font-size: 13px;
-    line-height: 1.8;
+    line-height: 1.85;
 }
 
 .woocommerce-account .woocommerce .woocommerce-Address-title {
@@ -527,7 +692,7 @@ body.woocommerce-account {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 13px;
 }
 
 
@@ -537,56 +702,74 @@ body.woocommerce-account {
 
 .woocommerce-account .woocommerce form.login,
 .woocommerce-account .woocommerce form.register {
-    padding: 24px;
+    padding: 28px;
     border: 1px solid var(--pt-erm-border);
     border-radius: var(--pt-erm-radius-lg);
-    background-color: #FFFFFF;
+    background-color: var(--pt-erm-surface);
     box-shadow: var(--pt-erm-shadow);
 }
 
 .woocommerce-account .woocommerce .lost_password {
-    margin-top: 12px;
+    margin-top: 13px;
     font-size: 13px;
 }
 
 
 /* ---------------------------------------------------------
-   15. MOBILE LAYOUT
+   15. ACCESSIBILITY
+   --------------------------------------------------------- */
+
+.woocommerce-account .woocommerce a:focus-visible,
+.woocommerce-account .woocommerce button:focus-visible,
+.woocommerce-account .woocommerce input:focus-visible,
+.woocommerce-account .woocommerce select:focus-visible {
+    outline: 2px solid var(--pt-erm-primary);
+    outline-offset: 3px;
+}
+
+
+/* ---------------------------------------------------------
+   16. TABLET
    --------------------------------------------------------- */
 
 @media (max-width: 900px) {
 
     .woocommerce-account .woocommerce {
-        grid-template-columns: 210px minmax(0, 1fr);
-        gap: 18px;
+        grid-template-columns: 215px minmax(0, 1fr);
+        gap: 19px;
     }
 
     .woocommerce-account .woocommerce-MyAccount-content {
-        padding: 22px;
+        padding: 25px;
     }
 
 }
+
+
+/* ---------------------------------------------------------
+   17. MOBILE
+   --------------------------------------------------------- */
 
 @media (max-width: 767px) {
 
     .woocommerce-account .woocommerce {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 15px;
     }
 
     .woocommerce-account .woocommerce-MyAccount-content {
         width: 100%;
-        padding: 18px;
+        padding: 21px;
         border-radius: var(--pt-erm-radius-md);
     }
 
     .woocommerce-account .woocommerce-MyAccount-content > h2,
     .woocommerce-account .woocommerce-MyAccount-content > h3 {
-        font-size: 19px;
+        font-size: 20px;
     }
 
-    /* Mobile tables */
+    /* Tables */
 
     .woocommerce-account .woocommerce table.shop_table {
         font-size: 12px;
@@ -594,27 +777,27 @@ body.woocommerce-account {
 
     .woocommerce-account .woocommerce table.shop_table th,
     .woocommerce-account .woocommerce table.shop_table td {
-        padding: 10px 8px;
+        padding: 11px 9px;
     }
 
-    /* Mobile notices */
+    /* Notices */
 
-    .woocommerce-account
-    .woocommerce-MyAccount-content div.woocommerce-info,
-    .woocommerce-account
-    .woocommerce-MyAccount-content div.woocommerce-message,
-    .woocommerce-account
-    .woocommerce-MyAccount-content div.woocommerce-error {
-        padding: 12px 14px 12px 45px !important;
+    .woocommerce-account .woocommerce-MyAccount-content
+    div.woocommerce-info,
+    .woocommerce-account .woocommerce-MyAccount-content
+    div.woocommerce-message,
+    .woocommerce-account .woocommerce-MyAccount-content
+    div.woocommerce-error {
+        padding: 13px 14px 13px 45px !important;
         font-size: 12px;
     }
 
-    .woocommerce-account
-    .woocommerce-MyAccount-content div.woocommerce-info::before,
-    .woocommerce-account
-    .woocommerce-MyAccount-content div.woocommerce-message::before,
-    .woocommerce-account
-    .woocommerce-MyAccount-content div.woocommerce-error::before {
+    .woocommerce-account .woocommerce-MyAccount-content
+    div.woocommerce-info::before,
+    .woocommerce-account .woocommerce-MyAccount-content
+    div.woocommerce-message::before,
+    .woocommerce-account .woocommerce-MyAccount-content
+    div.woocommerce-error::before {
         top: 17px !important;
         left: 15px !important;
     }
@@ -624,19 +807,36 @@ body.woocommerce-account {
         margin: 10px 0 0;
     }
 
-    /* Stack address headings */
+    /* Address headings */
 
     .woocommerce-account .woocommerce .woocommerce-Address-title {
         align-items: flex-start;
         flex-direction: column;
     }
 
+    /* Login and registration */
+
+    .woocommerce-account .woocommerce form.login,
+    .woocommerce-account .woocommerce form.register {
+        padding: 21px;
+    }
+
 }
+
+
+/* ---------------------------------------------------------
+   18. SMALL MOBILE
+   --------------------------------------------------------- */
 
 @media (max-width: 420px) {
 
     .woocommerce-account .woocommerce-MyAccount-content {
-        padding: 15px;
+        padding: 17px;
+    }
+
+    .woocommerce-account .woocommerce-MyAccount-content > h2,
+    .woocommerce-account .woocommerce-MyAccount-content > h3 {
+        font-size: 19px;
     }
 
     .woocommerce-account .woocommerce table.shop_table {
@@ -645,7 +845,41 @@ body.woocommerce-account {
 
     .woocommerce-account .woocommerce table.shop_table th,
     .woocommerce-account .woocommerce table.shop_table td {
-        padding: 8px 6px;
+        padding: 9px 7px;
+    }
+
+}
+
+/* =========================================================
+   CUSTOMER PORTAL RESPONSIVE NAVIGATION
+   ========================================================= */
+
+/* Desktop: show sidebar navigation only. */
+@media (min-width: 768px) {
+
+    .woocommerce-MyAccount-navigation
+    .pt-erm-mobile-navigation {
+        display: none !important;
+    }
+
+    .woocommerce-MyAccount-navigation ul {
+        display: block !important;
+    }
+
+}
+
+/* Mobile: show dropdown and hide the sidebar list. */
+@media (max-width: 767px) {
+
+    .woocommerce-MyAccount-navigation.pt-erm-mobile-nav-ready
+    .pt-erm-mobile-navigation {
+        display: block !important;
+        width: 100%;
+        margin-bottom: 16px;
+    }
+
+    .woocommerce-MyAccount-navigation.pt-erm-mobile-nav-ready ul {
+        display: none !important;
     }
 
 }

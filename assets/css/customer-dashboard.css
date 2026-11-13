@@ -1,0 +1,787 @@
+
+/* =========================================================
+   PT EQUIPMENT RENTAL MANAGER
+   Customer Dashboard
+   ========================================================= */
+
+
+/* ---------------------------------------------------------
+   1. DASHBOARD FOUNDATION
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard {
+    --pt-dashboard-primary: #4B10BC;
+    --pt-dashboard-primary-dark: #390B91;
+    --pt-dashboard-primary-light: #F1EBFC;
+    --pt-dashboard-accent: #F62D72;
+
+    --pt-dashboard-text: #252235;
+    --pt-dashboard-muted: #777185;
+    --pt-dashboard-border: #E8E3EF;
+    --pt-dashboard-surface: #FFFFFF;
+    --pt-dashboard-background: #FAF9FC;
+
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    color: var(--pt-dashboard-text);
+    font-family: inherit;
+}
+
+.pt-erm-dashboard *,
+.pt-erm-dashboard *::before,
+.pt-erm-dashboard *::after {
+    box-sizing: border-box;
+}
+
+
+/* ---------------------------------------------------------
+   2. CINEMATIC IMAGE BANNER
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard__hero {
+    position: relative;
+    width: 100%;
+    height: 200px;
+    min-height: 200px;
+    overflow: hidden;
+    isolation: isolate;
+
+    background-color: #17151D;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(12, 12, 20, 0.18),
+            rgba(12, 12, 20, 0.02)
+        ),
+        url('../images/dashboard-film-banner.jpg');
+
+    background-size: cover;
+    background-position: center 45%;
+    background-repeat: no-repeat;
+
+    border-radius: 15px;
+}
+
+/* Subtle cinematic shading */
+
+.pt-erm-dashboard__hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    background: linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.18),
+        transparent 55%
+    );
+
+    pointer-events: none;
+}
+
+
+/* ---------------------------------------------------------
+   3. WELCOME MESSAGE STRIP
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard__welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    min-height: 105px;
+    padding: 20px 26px;
+
+    background: var(--pt-dashboard-surface);
+    border: 1px solid var(--pt-dashboard-border);
+    border-left: 4px solid var(--pt-dashboard-primary);
+    border-radius: 10px;
+
+    box-shadow: 0 4px 14px rgba(45, 24, 80, 0.035);
+}
+
+.pt-erm-dashboard__welcome-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pt-erm-dashboard__welcome .pt-erm-dashboard__eyebrow {
+    display: inline-block;
+    margin: 0 0 3px;
+
+    color: var(--pt-dashboard-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.pt-erm-dashboard__welcome h2 {
+    margin: 0;
+
+    color: var(--pt-dashboard-text);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pt-erm-dashboard__welcome p {
+    margin: 0;
+
+    color: var(--pt-dashboard-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* ---------------------------------------------------------
+   4. INFORMATION CARDS
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard__stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.pt-erm-dashboard__stat-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+
+    min-width: 0;
+    padding: 22px 18px;
+
+    background: var(--pt-dashboard-surface);
+    border: 1px solid var(--pt-dashboard-border);
+    border-radius: 13px;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.pt-erm-dashboard__stat-card:hover {
+    transform: translateY(-2px);
+
+    border-color: #D8C9F2;
+
+    box-shadow: 0 8px 22px rgba(45, 24, 80, 0.06);
+}
+
+.pt-erm-dashboard__stat-icon {
+    display: flex;
+    flex: 0 0 43px;
+    align-items: center;
+    justify-content: center;
+
+    width: 43px;
+    height: 43px;
+
+    background: var(--pt-dashboard-primary-light);
+    border-radius: 11px;
+
+    color: var(--pt-dashboard-primary);
+}
+
+.pt-erm-dashboard__stat-icon .dashicons {
+    width: 21px;
+    height: 21px;
+    font-size: 21px;
+}
+
+.pt-erm-dashboard__stat-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 5px;
+}
+
+.pt-erm-dashboard__stat-label {
+    color: var(--pt-dashboard-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pt-erm-dashboard__stat-value {
+    color: var(--pt-dashboard-text);
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.pt-erm-dashboard__stat-value--text {
+    font-size: 21px;
+}
+
+.pt-erm-dashboard__stat-description {
+    color: var(--pt-dashboard-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.pt-erm-dashboard__stat-status {
+    display: inline-flex;
+    align-self: flex-start;
+
+    padding: 5px 9px;
+
+    border-radius: 6px;
+
+    background: #F1EBFC;
+    color: var(--pt-dashboard-primary);
+
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+
+/* Account status variations */
+
+.pt-erm-status--approved {
+    background: #E8F7EE;
+    color: #21834A;
+}
+
+.pt-erm-status--pending {
+    background: #FFF4DF;
+    color: #A96A0A;
+}
+
+.pt-erm-status--declined,
+.pt-erm-status--revoked {
+    background: #FDEBEC;
+    color: #B8323C;
+}
+
+.pt-erm-status--not_applied {
+    background: #F1EBFC;
+    color: var(--pt-dashboard-primary);
+}
+
+.pt-erm-dashboard__stat-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    margin-top: 2px;
+
+    color: var(--pt-dashboard-primary);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.pt-erm-dashboard__stat-link:hover {
+    color: var(--pt-dashboard-primary-dark);
+    text-decoration: underline;
+}
+
+
+/* ---------------------------------------------------------
+   5. MAIN CONTENT LAYOUT
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 20px;
+    align-items: stretch;
+}
+
+.pt-erm-dashboard__panel {
+    min-width: 0;
+    padding: 24px;
+
+    background: var(--pt-dashboard-surface);
+    border: 1px solid var(--pt-dashboard-border);
+    border-radius: 13px;
+}
+
+.pt-erm-dashboard__panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 15px;
+
+    margin-bottom: 22px;
+}
+
+.pt-erm-dashboard__panel-header h3 {
+    margin: 0 0 5px;
+
+    color: var(--pt-dashboard-text);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.pt-erm-dashboard__panel-header p {
+    margin: 0;
+
+    color: var(--pt-dashboard-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.pt-erm-dashboard__panel-header > a {
+    flex-shrink: 0;
+
+    color: var(--pt-dashboard-primary);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.pt-erm-dashboard__panel-header > a:hover {
+    text-decoration: underline;
+}
+
+
+/* ---------------------------------------------------------
+   6. RECENT RENTALS EMPTY STATE
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard__empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 245px;
+    padding: 25px 20px;
+
+    background: var(--pt-dashboard-background);
+    border: 1px dashed #DDD5E9;
+    border-radius: 11px;
+
+    text-align: center;
+}
+
+.pt-erm-dashboard__empty-state > .dashicons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 52px;
+    height: 52px;
+    margin-bottom: 14px;
+
+    background: var(--pt-dashboard-primary-light);
+    border-radius: 50%;
+
+    color: var(--pt-dashboard-primary);
+    font-size: 25px;
+}
+
+.pt-erm-dashboard__empty-state h4 {
+    margin: 0 0 7px;
+
+    color: var(--pt-dashboard-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.pt-erm-dashboard__empty-state p {
+    max-width: 290px;
+    margin: 0 0 18px;
+
+    color: var(--pt-dashboard-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.pt-erm-dashboard__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 39px;
+    padding: 10px 17px;
+
+    background: var(--pt-dashboard-primary);
+    border: 1px solid var(--pt-dashboard-primary);
+    border-radius: 7px;
+
+    color: #FFFFFF !important;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none !important;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.pt-erm-dashboard__button:hover {
+    background: var(--pt-dashboard-primary-dark);
+    border-color: var(--pt-dashboard-primary-dark);
+
+    color: #FFFFFF !important;
+
+    transform: translateY(-1px);
+}
+
+
+/* ---------------------------------------------------------
+   7. QUICK LINKS
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard__quick-links {
+    display: flex;
+    flex-direction: column;
+}
+
+.pt-erm-dashboard__quick-links > a {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+
+    min-width: 0;
+    padding: 13px 0;
+
+    border-bottom: 1px solid #F0EDF4;
+
+    color: var(--pt-dashboard-text);
+    text-decoration: none;
+
+    transition: padding 0.2s ease;
+}
+
+.pt-erm-dashboard__quick-links > a:first-child {
+    padding-top: 0;
+}
+
+.pt-erm-dashboard__quick-links > a:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.pt-erm-dashboard__quick-links > a:hover {
+    padding-left: 5px;
+}
+
+.pt-erm-dashboard__quick-links > a > .dashicons {
+    display: flex;
+    flex: 0 0 37px;
+    align-items: center;
+    justify-content: center;
+
+    width: 37px;
+    height: 37px;
+
+    background: var(--pt-dashboard-primary-light);
+    border-radius: 9px;
+
+    color: var(--pt-dashboard-primary);
+    font-size: 18px;
+}
+
+.pt-erm-dashboard__quick-links > a > span:nth-child(2) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+}
+
+.pt-erm-dashboard__quick-links strong {
+    color: var(--pt-dashboard-text);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.pt-erm-dashboard__quick-links small {
+    color: var(--pt-dashboard-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.pt-erm-dashboard__link-arrow {
+    flex-shrink: 0;
+
+    color: #A49BAD;
+    font-size: 18px;
+
+    transition:
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.pt-erm-dashboard__quick-links > a:hover .pt-erm-dashboard__link-arrow {
+    color: var(--pt-dashboard-primary);
+    transform: translateX(3px);
+}
+
+
+/* ---------------------------------------------------------
+   8. BOTTOM SUPPORT STRIP
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard__support {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+
+    padding: 21px 24px;
+
+    background: #F5F0FC;
+    border: 1px solid #E8DDF8;
+    border-radius: 12px;
+}
+
+.pt-erm-dashboard__support-icon {
+    display: flex;
+    flex: 0 0 43px;
+    align-items: center;
+    justify-content: center;
+
+    width: 43px;
+    height: 43px;
+
+    background: #FFFFFF;
+    border-radius: 11px;
+
+    color: var(--pt-dashboard-primary);
+}
+
+.pt-erm-dashboard__support-icon .dashicons {
+    font-size: 21px;
+}
+
+.pt-erm-dashboard__support-content {
+    min-width: 0;
+}
+
+.pt-erm-dashboard__support-content h3 {
+    margin: 0 0 4px;
+
+    color: var(--pt-dashboard-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.pt-erm-dashboard__support-content p {
+    margin: 0;
+
+    color: var(--pt-dashboard-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* ---------------------------------------------------------
+   9. TABLET RESPONSIVENESS
+   --------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+
+    .pt-erm-dashboard__stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pt-erm-dashboard__content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pt-erm-dashboard__hero {
+        height: 175px;
+        min-height: 175px;
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   10. MOBILE RESPONSIVENESS
+   --------------------------------------------------------- */
+
+@media (max-width: 767px) {
+
+    .pt-erm-dashboard {
+        gap: 17px;
+    }
+
+    .pt-erm-dashboard__hero {
+        height: 145px;
+        min-height: 145px;
+
+        border-radius: 11px;
+        background-position: center;
+    }
+
+    .pt-erm-dashboard__welcome {
+        min-height: 95px;
+        padding: 18px;
+    }
+
+    .pt-erm-dashboard__welcome h2 {
+        font-size: 20px;
+    }
+
+    .pt-erm-dashboard__welcome p {
+        font-size: 12px;
+    }
+
+    .pt-erm-dashboard__stats {
+        gap: 11px;
+    }
+
+    .pt-erm-dashboard__stat-card {
+        gap: 10px;
+        padding: 16px 13px;
+
+        border-radius: 11px;
+    }
+
+    .pt-erm-dashboard__stat-icon {
+        flex-basis: 35px;
+
+        width: 35px;
+        height: 35px;
+
+        border-radius: 9px;
+    }
+
+    .pt-erm-dashboard__stat-icon .dashicons {
+        font-size: 18px;
+    }
+
+    .pt-erm-dashboard__stat-value {
+        font-size: 23px;
+    }
+
+    .pt-erm-dashboard__stat-value--text {
+        font-size: 18px;
+    }
+
+    .pt-erm-dashboard__stat-label {
+        font-size: 11px;
+    }
+
+    .pt-erm-dashboard__stat-description {
+        font-size: 10px;
+    }
+
+    .pt-erm-dashboard__stat-status {
+        font-size: 10px;
+    }
+
+    .pt-erm-dashboard__panel {
+        padding: 19px 16px;
+        border-radius: 11px;
+    }
+
+    .pt-erm-dashboard__panel-header {
+        margin-bottom: 17px;
+    }
+
+    .pt-erm-dashboard__panel-header h3 {
+        font-size: 16px;
+    }
+
+    .pt-erm-dashboard__empty-state {
+        min-height: 220px;
+        padding: 22px 15px;
+    }
+
+    .pt-erm-dashboard__support {
+        align-items: flex-start;
+        gap: 12px;
+        padding: 17px;
+    }
+
+    .pt-erm-dashboard__support-icon {
+        flex-basis: 36px;
+
+        width: 36px;
+        height: 36px;
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   11. SMALL MOBILE SCREENS
+   --------------------------------------------------------- */
+
+@media (max-width: 420px) {
+
+    .pt-erm-dashboard__stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pt-erm-dashboard__stat-card {
+        align-items: center;
+        padding: 15px;
+    }
+
+    .pt-erm-dashboard__stat-content {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        column-gap: 10px;
+    }
+
+    .pt-erm-dashboard__stat-label {
+        grid-column: 1 / -1;
+    }
+
+    .pt-erm-dashboard__stat-value,
+    .pt-erm-dashboard__stat-status {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .pt-erm-dashboard__stat-description {
+        grid-column: 1 / -1;
+    }
+
+    .pt-erm-dashboard__stat-link {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .pt-erm-dashboard__hero {
+        height: 125px;
+        min-height: 125px;
+    }
+
+    .pt-erm-dashboard__welcome h2 {
+        font-size: 19px;
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   12. ACCESSIBILITY
+   --------------------------------------------------------- */
+
+.pt-erm-dashboard a:focus-visible {
+    outline: 3px solid rgba(75, 16, 188, 0.35);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .pt-erm-dashboard *,
+    .pt-erm-dashboard *::before,
+    .pt-erm-dashboard *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+}

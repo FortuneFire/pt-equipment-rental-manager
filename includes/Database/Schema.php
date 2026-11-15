@@ -15,7 +15,7 @@ class PT_ERM_Schema {
     /**
      * Current database schema version.
      */
-    const VERSION = '1.1.0';
+    const VERSION = '1.1.1';
 
     /**
      * Return all custom database table names.
@@ -84,7 +84,7 @@ class PT_ERM_Schema {
                 KEY booking_status (booking_status),
                 KEY booking_payment_status (booking_payment_status),
                 KEY hold_expires_at (hold_expires_at)
-            ) $charset_collate;",
+            ) ENGINE=InnoDB $charset_collate;",
 
             // 2. Booking items.
             "CREATE TABLE {$tables['booking_items']} (
@@ -111,7 +111,7 @@ class PT_ERM_Schema {
                 KEY product_id (product_id),
                 KEY product_dates (product_id, rental_start_date, rental_end_date),
                 KEY item_status (item_status)
-            ) $charset_collate;",
+            ) ENGINE=InnoDB $charset_collate;",
 
             // 3. Booking add-ons.
             "CREATE TABLE {$tables['booking_addons']} (
@@ -125,7 +125,7 @@ class PT_ERM_Schema {
                 created_at datetime NOT NULL,
                 PRIMARY KEY  (id),
                 KEY booking_item_id (booking_item_id)
-            ) $charset_collate;",
+            ) ENGINE=InnoDB $charset_collate;",
 
             // 4. Availability overrides.
             "CREATE TABLE {$tables['availability_overrides']} (
@@ -143,7 +143,7 @@ class PT_ERM_Schema {
                 KEY product_id (product_id),
                 KEY product_dates (product_id, start_date, end_date),
                 KEY override_type (override_type)
-            ) $charset_collate;",
+            ) ENGINE=InnoDB $charset_collate;",
 
             // 5. Customer applications.
             "CREATE TABLE {$tables['applications']} (
@@ -163,7 +163,7 @@ class PT_ERM_Schema {
                 KEY customer_id (customer_id),
                 KEY application_status (application_status),
                 KEY customer_status (customer_id, application_status)
-            ) $charset_collate;",
+            ) ENGINE=InnoDB $charset_collate;",
 
             // 6. Booking and application events.
             "CREATE TABLE {$tables['booking_events']} (
@@ -180,7 +180,7 @@ class PT_ERM_Schema {
                 KEY event_type (event_type),
                 KEY actor_user_id (actor_user_id),
                 KEY created_at (created_at)
-            ) $charset_collate;",
+            ) ENGINE=InnoDB $charset_collate;",
 
         );
     }

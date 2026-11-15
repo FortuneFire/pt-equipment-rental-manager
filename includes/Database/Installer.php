@@ -19,6 +19,8 @@ class PT_ERM_Installer {
      */
     public static function install() {
 
+        global $wpdb;
+
         // Load WordPress database upgrade functions.
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -28,6 +30,27 @@ class PT_ERM_Installer {
         // Create or update each database table.
         foreach ( $schema_sql as $sql ) {
             dbDelta( $sql );
+        }
+
+        // Explicitly enforce InnoDB for all plugin tables.
+        $tables = PT_ERM_Schema::get_tables();
+
+        foreach ( $tables as $table_name ) {
+
+            $result = $wpdb->query(
+                "ALTER TABLE `{$table_name}` ENGINE=InnoDB"
+            );
+
+            if ( false === $result ) {
+
+                error_log(
+                    'PT ERM: Failed to enforce InnoDB on table ' .
+                    $table_name . '. ' . $wpdb->last_error
+                );
+
+                // Do not mark the schema as updated if conversion fails.
+                return;
+            }
         }
 
         // Store the installed database schema version.

@@ -25,6 +25,19 @@ class PT_ERM_Application_Repository {
     }
 
     /**
+     * Get the booking events table name.
+     *
+     * @return string
+     */
+    private static function get_events_table_name() {
+
+        global $wpdb;
+
+        return $wpdb->prefix . 'pt_erm_booking_events';
+
+    }
+
+    /**
      * Encode application data for database storage.
      *
      * @param array $data Application data.
@@ -52,16 +65,38 @@ class PT_ERM_Application_Repository {
             return null;
         }
 
-        $application['application_data'] = json_decode(
-            $application['application_data'],
-            true
-        );
+        $application_data = isset( $application['application_data'] )
+            ? $application['application_data']
+            : '';
 
-        if ( ! is_array( $application['application_data'] ) ) {
-            $application['application_data'] = array();
-        }
+        $decoded = json_decode( $application_data, true );
+
+        $application['application_data'] = is_array( $decoded )
+            ? $decoded
+            : array();
 
         return $application;
+
+    }
+
+    /**
+     * Prepare an SQL query when placeholders are present.
+     *
+     * This avoids calling wpdb::prepare() with an empty values array.
+     *
+     * @param string $query  SQL query.
+     * @param array  $values Prepared values.
+     * @return string
+     */
+    private static function prepare_query( $query, $values = array() ) {
+
+        global $wpdb;
+
+        if ( empty( $values ) ) {
+            return $query;
+        }
+
+        return $wpdb->prepare( $query, $values );
 
     }
 
@@ -78,7 +113,11 @@ class PT_ERM_Application_Repository {
 
         $customer_id = absint( $customer_id );
 
-        if ( ! $customer_id || ! get_userdata( $customer_id ) ) {
+        if (
+            ! $customer_id ||
+            ! get_userdata( $customer_id ) ||
+            ! is_array( $data )
+        ) {
             return false;
         }
 
@@ -101,13 +140,13 @@ class PT_ERM_Application_Repository {
         $result = $wpdb->insert(
             self::get_table_name(),
             array(
-                'customer_id'       => $customer_id,
+                'customer_id'        => $customer_id,
                 'application_status' => 'draft',
-                'business_name'     => $business_name,
-                'application_data'  => $encoded_data,
-                'created_at'        => $now,
-                'updated_at'        => $now,
-                'last_saved_at'     => $now,
+                'business_name'      => $business_name,
+                'application_data'   => $encoded_data,
+                'created_at'         => $now,
+                'updated_at'         => $now,
+                'last_saved_at'      => $now,
             ),
             array(
                 '%d',
@@ -165,6 +204,43 @@ class PT_ERM_Application_Repository {
     }
 
     /**
+     * Retrieve audit events for an application.
+     *
+     * @param int $application_id Application ID.
+     * @return array
+     */
+    public static function get_review_history( $application_id ) {
+
+        global $wpdb;
+
+        $application_id = absint( $application_id );
+
+        if ( ! $application_id ) {
+            return array();
+        }
+
+        $events_table = self::get_events_table_name();
+        $users_table  = $wpdb->users;
+
+        $events = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT e.*, u.display_name AS actor_name
+                FROM {$events_table} e
+                LEFT JOIN {$users_table} u ON u.ID = e.actor_user_id
+                WHERE e.entity_type = %s
+                AND e.entity_id = %d
+                ORDER BY e.created_at DESC, e.id DESC",
+                'application',
+                $application_id
+            ),
+            ARRAY_A
+        );
+
+        return is_array( $events ) ? $events : array();
+
+    }
+
+    /**
      * Retrieve an application belonging to a specific customer.
      *
      * @param int $application_id Application ID.
@@ -201,7 +277,6 @@ class PT_ERM_Application_Repository {
 
     }
 
-
     /**
      * Check whether a draft belongs to a customer.
      *
@@ -232,7 +307,6 @@ class PT_ERM_Application_Repository {
         return (int) $found_id === (int) $application_id;
 
     }
-
 
     /**
      * Update an existing draft.
@@ -288,8 +362,8 @@ class PT_ERM_Application_Repository {
                 'last_saved_at'    => $now,
             ),
             array(
-                'id'                => $application_id,
-                'customer_id'       => $customer_id,
+                'id'                 => $application_id,
+                'customer_id'        => $customer_id,
                 'application_status' => 'draft',
             ),
             array(
@@ -305,18 +379,15 @@ class PT_ERM_Application_Repository {
             )
         );
 
-        // Database error.
         if ( false === $result ) {
             return false;
         }
 
-        // One row was successfully updated.
         if ( 1 === (int) $result ) {
             return true;
         }
 
-        // No changes were made. Confirm the draft still exists
-        // and belongs to this customer.
+        // A zero result can mean the record was unchanged.
         if ( 0 === (int) $result ) {
             return self::is_owned_draft(
                 $application_id,
@@ -324,7 +395,7 @@ class PT_ERM_Application_Repository {
             );
         }
 
-return false;
+        return false;
 
     }
 
@@ -384,8 +455,8 @@ return false;
                 'last_saved_at'      => $now,
             ),
             array(
-                'id'                => $application_id,
-                'customer_id'       => $customer_id,
+                'id'                 => $application_id,
+                'customer_id'        => $customer_id,
                 'application_status' => 'draft',
             ),
             array(
@@ -404,6 +475,393 @@ return false;
         );
 
         return 1 === (int) $result;
+
+    }
+
+    /**
+     * Retrieve applications for the admin listing.
+     *
+     * Supports status filtering, customer/business search
+     * and pagination.
+     *
+     * @param array $args Listing arguments.
+     * @return array
+     */
+    public static function get_applications( $args = array() ) {
+
+        global $wpdb;
+
+        $defaults = array(
+            'status'   => '',
+            'search'   => '',
+            'page'     => 1,
+            'per_page' => 20,
+        );
+
+        $args = wp_parse_args( $args, $defaults );
+
+        $allowed_statuses = array(
+            'draft',
+            'pending',
+            'approved',
+            'declined',
+            'revoked',
+        );
+
+        $where  = array( '1 = 1' );
+        $values = array();
+
+        $status = sanitize_key( $args['status'] );
+
+        if (
+            '' !== $status &&
+            in_array( $status, $allowed_statuses, true )
+        ) {
+            $where[]  = 'a.application_status = %s';
+            $values[] = $status;
+        }
+
+        $search = sanitize_text_field( $args['search'] );
+
+        if ( '' !== $search ) {
+
+            $like = '%' . $wpdb->esc_like( $search ) . '%';
+
+            $where[] = '(
+                a.business_name LIKE %s
+                OR u.display_name LIKE %s
+                OR u.user_email LIKE %s
+                OR a.application_data LIKE %s
+            )';
+
+            $values[] = $like;
+            $values[] = $like;
+            $values[] = $like;
+            $values[] = '%"full_name":%' . $wpdb->esc_like( $search ) . '%';
+
+        }
+
+        $where_sql = implode( ' AND ', $where );
+
+        $table = self::get_table_name();
+        $users = $wpdb->users;
+
+        $page     = max( 1, absint( $args['page'] ) );
+        $per_page = min( 100, max( 1, absint( $args['per_page'] ) ) );
+        $offset   = ( $page - 1 ) * $per_page;
+
+        $count_sql = "
+            SELECT COUNT(*)
+            FROM {$table} a
+            LEFT JOIN {$users} u ON u.ID = a.customer_id
+            WHERE {$where_sql}
+        ";
+
+        $total = (int) $wpdb->get_var(
+            self::prepare_query( $count_sql, $values )
+        );
+
+        $items_sql = "
+            SELECT a.*, u.display_name, u.user_email
+            FROM {$table} a
+            LEFT JOIN {$users} u ON u.ID = a.customer_id
+            WHERE {$where_sql}
+            ORDER BY
+                CASE WHEN a.application_status = 'pending' THEN 0 ELSE 1 END,
+                COALESCE(a.submitted_at, a.updated_at) DESC,
+                a.id DESC
+            LIMIT %d OFFSET %d
+        ";
+
+        $items_values   = $values;
+        $items_values[] = $per_page;
+        $items_values[] = $offset;
+
+        $items = $wpdb->get_results(
+            $wpdb->prepare( $items_sql, $items_values ),
+            ARRAY_A
+        );
+
+        if ( ! is_array( $items ) ) {
+            $items = array();
+        }
+
+        $items = array_map(
+            array( __CLASS__, 'decode_application' ),
+            $items
+        );
+
+        return array(
+            'items'       => $items,
+            'total'       => $total,
+            'total_pages' => (int) ceil( $total / $per_page ),
+            'page'        => $page,
+        );
+
+    }
+
+    /**
+     * Retrieve an application by ID for admin review.
+     *
+     * @param int $application_id Application ID.
+     * @return array|null
+     */
+    public static function get_application_by_id( $application_id ) {
+
+        global $wpdb;
+
+        $application_id = absint( $application_id );
+
+        if ( ! $application_id ) {
+            return null;
+        }
+
+        $table = self::get_table_name();
+
+        $application = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT *
+                FROM {$table}
+                WHERE id = %d
+                LIMIT 1",
+                $application_id
+            ),
+            ARRAY_A
+        );
+
+        return self::decode_application( $application );
+
+    }
+
+    /**
+     * Update an application following an admin review.
+     *
+     * Valid transitions:
+     * pending  -> approved
+     * pending  -> declined
+     * approved -> revoked
+     *
+     * The application update, customer status update and audit
+     * event are performed within a database transaction.
+     *
+     * @param int    $application_id Application ID.
+     * @param string $new_status     New application status.
+     * @param string $admin_notes    Admin review notes.
+     * @param int    $reviewer_id    Reviewing admin user ID.
+     * @return bool
+     */
+    public static function update_review(
+        $application_id,
+        $new_status,
+        $admin_notes,
+        $reviewer_id
+    ) {
+
+        global $wpdb;
+
+        $application_id = absint( $application_id );
+        $reviewer_id    = absint( $reviewer_id );
+        $new_status     = sanitize_key( $new_status );
+        $admin_notes    = sanitize_textarea_field( $admin_notes );
+
+        $transitions = array(
+            'approved' => 'pending',
+            'declined' => 'pending',
+            'revoked'  => 'approved',
+        );
+
+        $event_types = array(
+            'approved' => 'application_approved',
+            'declined' => 'application_declined',
+            'revoked'  => 'application_revoked',
+        );
+
+        if (
+            ! $application_id ||
+            ! $reviewer_id ||
+            ! get_userdata( $reviewer_id ) ||
+            ! isset( $transitions[ $new_status ] )
+        ) {
+            return false;
+        }
+
+        $expected_status = $transitions[ $new_status ];
+
+        $applications_table = self::get_table_name();
+        $events_table       = self::get_events_table_name();
+
+        $now = current_time( 'mysql' );
+
+        /*
+         * Start transaction.
+         */
+        if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+            return false;
+        }
+
+        /*
+         * Lock and retrieve the application.
+         */
+        $application = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT *
+                FROM {$applications_table}
+                WHERE id = %d
+                LIMIT 1
+                FOR UPDATE",
+                $application_id
+            ),
+            ARRAY_A
+        );
+
+        if ( ! is_array( $application ) ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        /*
+         * Confirm that the requested transition is valid.
+         */
+        if ( $application['application_status'] !== $expected_status ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        $customer_id = absint( $application['customer_id'] );
+
+        if ( ! $customer_id || ! get_userdata( $customer_id ) ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        /*
+         * Update the application.
+         */
+        $updated = $wpdb->update(
+            $applications_table,
+            array(
+                'application_status' => $new_status,
+                'admin_notes'        => $admin_notes,
+                'reviewed_by'        => $reviewer_id,
+                'reviewed_at'        => $now,
+                'updated_at'         => $now,
+            ),
+            array(
+                'id'                 => $application_id,
+                'application_status' => $expected_status,
+            ),
+            array(
+                '%s',
+                '%s',
+                '%d',
+                '%s',
+                '%s',
+            ),
+            array(
+                '%d',
+                '%s',
+            )
+        );
+
+        if ( 1 !== (int) $updated ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        /*
+         * Record the review in the booking events table.
+         */
+        $event_data = wp_json_encode(
+            array(
+                'previous_status' => $expected_status,
+                'new_status'      => $new_status,
+                'admin_notes'     => $admin_notes,
+            )
+        );
+
+        if ( false === $event_data ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        $event_inserted = $wpdb->insert(
+            $events_table,
+            array(
+                'entity_type'        => 'application',
+                'entity_id'          => $application_id,
+                'event_type'         => $event_types[ $new_status ],
+                'event_description'  => sprintf(
+                    'Application status changed from %s to %s.',
+                    $expected_status,
+                    $new_status
+                ),
+                'event_data'         => $event_data,
+                'actor_user_id'      => $reviewer_id,
+                'created_at'         => $now,
+            ),
+            array(
+                '%s',
+                '%d',
+                '%s',
+                '%s',
+                '%s',
+                '%d',
+                '%s',
+            )
+        );
+
+        if ( false === $event_inserted ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        /*
+         * Update the customer's rental account status.
+         *
+         * The user metadata update is performed before committing
+         * so it participates in the transaction when the WordPress
+         * usermeta table uses a transactional storage engine.
+         */
+        $previous_customer_status = get_user_meta(
+            $customer_id,
+            '_pt_erm_customer_status',
+            true
+        );
+
+        if ( $previous_customer_status !== $new_status ) {
+
+            $meta_updated = update_user_meta(
+                $customer_id,
+                '_pt_erm_customer_status',
+                $new_status
+            );
+
+            if ( false === $meta_updated ) {
+
+                $current_customer_status = get_user_meta(
+                    $customer_id,
+                    '_pt_erm_customer_status',
+                    true
+                );
+
+                if ( $current_customer_status !== $new_status ) {
+                    $wpdb->query( 'ROLLBACK' );
+                    return false;
+                }
+
+            }
+
+        }
+
+        /*
+         * Commit the transaction.
+         */
+        if ( false === $wpdb->query( 'COMMIT' ) ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        return true;
 
     }
 

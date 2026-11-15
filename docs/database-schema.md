@@ -1,4 +1,3 @@
-
 # PT Equipment Rental Manager
 ## Database Architecture and Schema Specification
 

@@ -41,6 +41,10 @@ require_once PT_ERM_PATH . 'includes/Applications/ApplicationForm.php';
 require_once PT_ERM_PATH . 'includes/Applications/ApplicationHandler.php';
 require_once PT_ERM_PATH . 'includes/Customers/CustomerAccess.php';
 require_once PT_ERM_PATH . 'includes/Customers/CustomerPortal.php';
+require_once PT_ERM_PATH . 'includes/Admin/ApplicationList.php';
+require_once PT_ERM_PATH . 'includes/Admin/ApplicationDetails.php';
+require_once PT_ERM_PATH . 'includes/Admin/ApplicationActions.php';
+require_once PT_ERM_PATH . 'includes/Admin/AdminMenu.php';
 
 /**
  * Plugin activation.
@@ -89,6 +93,10 @@ function pt_erm_init() {
     PT_ERM_Application_Handler::init();
     PT_ERM_Customer_Access::init();
     PT_ERM_Customer_Portal::init();
+
+    if ( is_admin() ) {
+        PT_ERM_Admin_Menu::init();
+    }
 
 }
 

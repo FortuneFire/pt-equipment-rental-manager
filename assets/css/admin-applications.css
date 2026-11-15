@@ -1,0 +1,133 @@
+.pt-erm-admin__pending {
+    margin-top: 16px;
+}
+
+.pt-erm-admin__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 8px;
+}
+
+.pt-erm-admin__result-count {
+    color: #646970;
+}
+
+.pt-erm-admin__table td {
+    vertical-align: middle;
+}
+
+.pt-erm-admin__row--pending td:first-child {
+    border-left: 3px solid #2271b1;
+}
+
+.pt-erm-status-badge {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 12px;
+    background: #f0f0f1;
+    color: #3c434a;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.pt-erm-status-badge--pending {
+    background: #e5f3ff;
+    color: #135e96;
+}
+
+.pt-erm-status-badge--approved {
+    background: #edfaef;
+    color: #146c2e;
+}
+
+.pt-erm-status-badge--declined,
+.pt-erm-status-badge--revoked {
+    background: #fcf0f1;
+    color: #8a2424;
+}
+
+.pt-erm-admin__detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.pt-erm-admin__card {
+    margin: 16px 0;
+    padding: 20px;
+    border: 1px solid #dcdcde;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.pt-erm-admin__card h2 {
+    margin-top: 0;
+}
+
+.pt-erm-admin__data-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+    margin: 0;
+}
+
+.pt-erm-admin__data-item dt {
+    margin-bottom: 4px;
+    color: #646970;
+    font-weight: 600;
+}
+
+.pt-erm-admin__data-item dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.pt-erm-admin__documents,
+.pt-erm-admin__history {
+    margin: 0;
+    padding-left: 22px;
+}
+
+.pt-erm-admin__documents li,
+.pt-erm-admin__history li {
+    margin-bottom: 12px;
+}
+
+.pt-erm-admin__history span {
+    display: block;
+    color: #646970;
+}
+
+.pt-erm-admin__history p {
+    margin: 6px 0;
+}
+
+.pt-erm-admin__review-form > label {
+    display: block;
+    margin: 12px 0 6px;
+    font-weight: 600;
+}
+
+.pt-erm-admin__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pt-erm-admin__pagination {
+    margin-top: 20px;
+}
+
+@media (max-width: 782px) {
+    .pt-erm-admin__detail-grid,
+    .pt-erm-admin__data-list {
+        grid-template-columns: 1fr;
+    }
+
+    .pt-erm-admin__card {
+        padding: 16px;
+    }
+}

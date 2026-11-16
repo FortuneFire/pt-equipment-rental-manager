@@ -246,6 +246,52 @@ class PT_ERM_Application_Repository {
     }
 
     /**
+     * Retrieve all applications belonging to a customer.
+     *
+     * @param int $customer_id Customer user ID.
+     * @return array|WP_Error
+     */
+    public static function get_customer_applications( $customer_id ) {
+
+        global $wpdb;
+
+        $customer_id = absint( $customer_id );
+
+        if ( ! $customer_id || ! get_userdata( $customer_id ) ) {
+            return new WP_Error(
+                'invalid_application_customer',
+                __( 'Customer applications could not be retrieved.', 'pt-equipment-rental-manager' )
+            );
+        }
+
+        $table = self::get_table_name();
+        $wpdb->last_error = '';
+        $applications = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT id, customer_id, application_status, application_data, submitted_at, updated_at
+                FROM {$table}
+                WHERE customer_id = %d
+                ORDER BY COALESCE(submitted_at, updated_at) DESC, id DESC",
+                $customer_id
+            ),
+            ARRAY_A
+        );
+
+        if ( ! empty( $wpdb->last_error ) || ! is_array( $applications ) ) {
+            return new WP_Error(
+                'customer_applications_lookup_failed',
+                __( 'Customer applications could not be retrieved.', 'pt-equipment-rental-manager' )
+            );
+        }
+
+        return array_map(
+            array( __CLASS__, 'decode_application' ),
+            $applications
+        );
+
+    }
+
+    /**
      * Retrieve audit events for an application.
      *
      * @param int $application_id Application ID.

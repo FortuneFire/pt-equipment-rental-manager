@@ -23,18 +23,6 @@ class PT_ERM_Application_Actions {
     );
 
     /**
-     * Allowed private application document fields.
-     *
-     * @var array
-     */
-    private static $document_fields = array(
-        'id_document',
-        'proof_of_address',
-        'business_document',
-        'student_document',
-    );
-
-    /**
      * Register authenticated admin-post handlers.
      *
      * @return void
@@ -138,7 +126,7 @@ class PT_ERM_Application_Actions {
 
         if (
             ! $application_id ||
-            ! in_array( $document_field, self::$document_fields, true ) ||
+            ! in_array( $document_field, PT_ERM_Application_Uploads::get_document_fields(), true ) ||
             ! wp_verify_nonce(
                 $nonce,
                 'pt_erm_download_document_' . $application_id . '_' . $document_field
@@ -171,82 +159,19 @@ class PT_ERM_Application_Actions {
             ? $data['documents'][ $document_field ]
             : array();
 
-        if ( empty( $document['path'] ) || ! is_string( $document['path'] ) ) {
-            wp_die(
-                esc_html__( 'The requested document is unavailable.', 'pt-equipment-rental-manager' ),
-                '',
-                array( 'response' => 404 )
-            );
-        }
-
-        $file_path = PT_ERM_Application_Uploads::get_document_path(
+        $streamed = PT_ERM_Application_Uploads::stream_document(
             absint( $application['customer_id'] ),
             $application_id,
-            $document['path']
+            $document
         );
 
-        if ( false === $file_path || ! is_readable( $file_path ) ) {
+        if ( is_wp_error( $streamed ) ) {
             wp_die(
-                esc_html__( 'The requested document is unavailable.', 'pt-equipment-rental-manager' ),
+                esc_html( $streamed->get_error_message() ),
                 '',
                 array( 'response' => 404 )
             );
         }
-
-        $allowed_mime_types = array(
-            'application/pdf',
-            'image/jpeg',
-            'image/png',
-        );
-        $mime_type = isset( $document['mime_type'] )
-            && in_array( $document['mime_type'], $allowed_mime_types, true )
-            ? $document['mime_type']
-            : 'application/octet-stream';
-        $filename = ! empty( $document['name'] ) && is_scalar( $document['name'] )
-            ? sanitize_file_name( $document['name'] )
-            : sanitize_file_name( basename( $document['path'] ) );
-
-        if ( '' === $filename ) {
-            $filename = 'application-document';
-        }
-
-        $file_handle = fopen( $file_path, 'rb' );
-
-        if ( false === $file_handle ) {
-            wp_die(
-                esc_html__( 'The requested document is unavailable.', 'pt-equipment-rental-manager' ),
-                '',
-                array( 'response' => 404 )
-            );
-        }
-
-        $file_stats = fstat( $file_handle );
-
-        if ( false === $file_stats || ! isset( $file_stats['size'] ) ) {
-            fclose( $file_handle );
-            wp_die(
-                esc_html__( 'The requested document is unavailable.', 'pt-equipment-rental-manager' ),
-                '',
-                array( 'response' => 404 )
-            );
-        }
-
-        while ( ob_get_level() ) {
-            ob_end_clean();
-        }
-
-        nocache_headers();
-        header( 'Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0' );
-        header( 'Pragma: no-cache' );
-        header( 'Expires: 0' );
-        header( 'Content-Type: ' . $mime_type );
-        header( 'Content-Disposition: attachment; filename="' . str_replace( '"', '', $filename ) . '"' );
-        header( 'Content-Length: ' . (string) $file_stats['size'] );
-        header( 'X-Content-Type-Options: nosniff' );
-
-        fpassthru( $file_handle );
-        fclose( $file_handle );
-        exit;
     }
 
     /**

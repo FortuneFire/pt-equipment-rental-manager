@@ -141,6 +141,17 @@ class PT_ERM_Application_Uploads {
     }
 
     /**
+     * Get the supported application document fields.
+     *
+     * @return array
+     */
+    public static function get_document_fields() {
+
+        return self::$document_fields;
+
+    }
+
+    /**
      * Process uploaded application documents.
      *
      * Existing documents are retained unless successfully replaced.
@@ -466,13 +477,13 @@ class PT_ERM_Application_Uploads {
      * @param string $field Document field.
      * @return string
      */
-    private static function get_document_label( $field ) {
+    public static function get_document_label( $field ) {
 
         $labels = array(
-            'id_document'      => 'An ID or passport copy',
-            'proof_of_address' => 'Proof of residential address',
-            'business_document' => 'A business registration certificate',
-            'student_document'  => 'Proof of student registration',
+            'id_document'       => __( 'Identity document', 'pt-equipment-rental-manager' ),
+            'proof_of_address'  => __( 'Proof of address', 'pt-equipment-rental-manager' ),
+            'business_document' => __( 'Business registration document', 'pt-equipment-rental-manager' ),
+            'student_document'  => __( 'Student registration document', 'pt-equipment-rental-manager' ),
         );
 
         return isset( $labels[ $field ] )
@@ -565,6 +576,95 @@ class PT_ERM_Application_Uploads {
         }
 
         return $file_path;
+    }
+
+    /**
+     * Stream an owned application document as a private attachment.
+     *
+     * @param int   $customer_id    Customer user ID.
+     * @param int   $application_id Application ID.
+     * @param array $document       Document metadata.
+     * @return WP_Error|void
+     */
+    public static function stream_document( $customer_id, $application_id, $document ) {
+
+        if (
+            ! is_array( $document ) ||
+            empty( $document['path'] ) ||
+            ! is_string( $document['path'] )
+        ) {
+            return new WP_Error(
+                'application_document_unavailable',
+                __( 'The requested document is unavailable.', 'pt-equipment-rental-manager' )
+            );
+        }
+
+        $file_path = self::get_document_path(
+            $customer_id,
+            $application_id,
+            $document['path']
+        );
+
+        if ( false === $file_path || ! is_readable( $file_path ) ) {
+            return new WP_Error(
+                'application_document_unavailable',
+                __( 'The requested document is unavailable.', 'pt-equipment-rental-manager' )
+            );
+        }
+
+        $allowed_mime_types = array(
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+        );
+        $mime_type = isset( $document['mime_type'] )
+            && in_array( $document['mime_type'], $allowed_mime_types, true )
+            ? $document['mime_type']
+            : 'application/octet-stream';
+        $filename = ! empty( $document['name'] ) && is_scalar( $document['name'] )
+            ? sanitize_file_name( $document['name'] )
+            : sanitize_file_name( basename( $document['path'] ) );
+
+        if ( '' === $filename ) {
+            $filename = 'application-document';
+        }
+
+        $file_handle = fopen( $file_path, 'rb' );
+
+        if ( false === $file_handle ) {
+            return new WP_Error(
+                'application_document_unavailable',
+                __( 'The requested document is unavailable.', 'pt-equipment-rental-manager' )
+            );
+        }
+
+        $file_stats = fstat( $file_handle );
+
+        if ( false === $file_stats || ! isset( $file_stats['size'] ) ) {
+            fclose( $file_handle );
+            return new WP_Error(
+                'application_document_unavailable',
+                __( 'The requested document is unavailable.', 'pt-equipment-rental-manager' )
+            );
+        }
+
+        while ( ob_get_level() ) {
+            ob_end_clean();
+        }
+
+        nocache_headers();
+        header( 'Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0' );
+        header( 'Pragma: no-cache' );
+        header( 'Expires: 0' );
+        header( 'Content-Type: ' . $mime_type );
+        header( 'Content-Disposition: attachment; filename="' . str_replace( '"', '', $filename ) . '"' );
+        header( 'Content-Length: ' . (string) $file_stats['size'] );
+        header( 'X-Content-Type-Options: nosniff' );
+
+        fpassthru( $file_handle );
+        fclose( $file_handle );
+        exit;
+
     }
 
     /**

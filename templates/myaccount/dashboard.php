@@ -55,11 +55,24 @@ $active_rental_count = class_exists( 'PT_ERM_Booking_Repository' )
 $recent_bookings = class_exists( 'PT_ERM_Booking_Repository' )
     ? PT_ERM_Booking_Repository::get_recent_bookings( $customer_id )
     : null;
+$customer_documents = class_exists( 'PT_ERM_Customer_Portal' )
+    ? PT_ERM_Customer_Portal::get_customer_documents( $customer_id )
+    : null;
 
 $active_rental_count_available = is_int( $active_rental_count )
     && $active_rental_count >= 0;
 
 $recent_bookings_available = is_array( $recent_bookings );
+$customer_documents_available = is_array( $customer_documents );
+$document_count = 0;
+
+if ( $customer_documents_available ) {
+    foreach ( $customer_documents as $document ) {
+        if ( ! empty( $document['available'] ) ) {
+            $document_count++;
+        }
+    }
+}
 
 $booking_status_labels = array(
     'pending_approval' => __( 'Pending Approval', 'pt-equipment-rental-manager' ),
@@ -89,8 +102,31 @@ $documents_url = function_exists( 'wc_get_account_endpoint_url' )
     : $account_url;
 
 $application_url = function_exists( 'wc_get_account_endpoint_url' )
-    ? wc_get_account_endpoint_url( 'rental-account-application' )
+    ? wc_get_account_endpoint_url( PT_ERM_Customer_Portal::APPLICATION_ENDPOINT )
     : $account_url;
+
+$application_link_description = __( 'Start your rental application', 'pt-equipment-rental-manager' );
+
+switch ( $customer_status ) {
+    case 'draft':
+        $application_link_description = __( 'Continue your application', 'pt-equipment-rental-manager' );
+        break;
+    case 'pending':
+        $application_link_description = __( 'Check your application status', 'pt-equipment-rental-manager' );
+        break;
+    case 'approved':
+        $application_link_description = __( 'View your account status', 'pt-equipment-rental-manager' );
+        break;
+    case 'declined':
+        $application_link_description = __( 'Start a new application', 'pt-equipment-rental-manager' );
+        break;
+    case 'revoked':
+        $application_link_description = __( 'View your account status', 'pt-equipment-rental-manager' );
+        break;
+    case 'unavailable':
+        $application_link_description = __( 'Check your application status', 'pt-equipment-rental-manager' );
+        break;
+}
 
 $details_url = function_exists( 'wc_get_account_endpoint_url' )
     ? wc_get_account_endpoint_url( 'edit-address' )
@@ -196,6 +232,11 @@ $security_url = function_exists( 'wc_get_account_endpoint_url' )
                     ?>
                 </span>
 
+                <a class="pt-erm-dashboard__stat-link" href="<?php echo esc_url( $rentals_url ); ?>">
+                    <?php esc_html_e( 'View your rentals', 'pt-equipment-rental-manager' ); ?>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+
             </div>
 
         </article>
@@ -211,14 +252,43 @@ $security_url = function_exists( 'wc_get_account_endpoint_url' )
             <div class="pt-erm-dashboard__stat-content">
 
                 <span class="pt-erm-dashboard__stat-label">
-                    <?php esc_html_e( 'Documents', 'pt-equipment-rental-manager' ); ?>
+                    <?php esc_html_e( 'Application Documents', 'pt-equipment-rental-manager' ); ?>
                 </span>
 
-                <strong class="pt-erm-dashboard__stat-value">0</strong>
+                <strong class="pt-erm-dashboard__stat-value">
+                    <?php
+                    echo $customer_documents_available
+                        ? esc_html( number_format_i18n( $document_count ) )
+                        : esc_html__( 'Unavailable', 'pt-equipment-rental-manager' );
+                    ?>
+                </strong>
 
                 <span class="pt-erm-dashboard__stat-description">
-                    <?php esc_html_e( 'No documents available yet', 'pt-equipment-rental-manager' ); ?>
+                    <?php
+                    if ( ! $customer_documents_available ) {
+                        esc_html_e( 'Your documents could not be loaded.', 'pt-equipment-rental-manager' );
+                    } elseif ( 0 === $document_count ) {
+                        esc_html_e( 'No application documents available yet', 'pt-equipment-rental-manager' );
+                    } else {
+                        printf(
+                            esc_html(
+                                _n(
+                                    '%s available application document',
+                                    '%s available application documents',
+                                    $document_count,
+                                    'pt-equipment-rental-manager'
+                                )
+                            ),
+                            esc_html( number_format_i18n( $document_count ) )
+                        );
+                    }
+                    ?>
                 </span>
+
+                <a class="pt-erm-dashboard__stat-link" href="<?php echo esc_url( $documents_url ); ?>">
+                    <?php esc_html_e( 'View your documents', 'pt-equipment-rental-manager' ); ?>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
 
             </div>
 
@@ -245,6 +315,11 @@ $security_url = function_exists( 'wc_get_account_endpoint_url' )
                 <span class="pt-erm-dashboard__stat-description">
                     <?php esc_html_e( 'Your rental account status', 'pt-equipment-rental-manager' ); ?>
                 </span>
+
+                <a class="pt-erm-dashboard__stat-link" href="<?php echo esc_url( $application_url ); ?>">
+                    <?php esc_html_e( 'View application', 'pt-equipment-rental-manager' ); ?>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
 
             </div>
 
@@ -456,7 +531,7 @@ $security_url = function_exists( 'wc_get_account_endpoint_url' )
 
                     <span>
                         <strong><?php esc_html_e( 'Rental Account Application', 'pt-equipment-rental-manager' ); ?></strong>
-                        <small><?php esc_html_e( 'Apply for a rental account', 'pt-equipment-rental-manager' ); ?></small>
+                        <small><?php echo esc_html( $application_link_description ); ?></small>
                     </span>
 
                     <span class="pt-erm-dashboard__link-arrow" aria-hidden="true">&rarr;</span>

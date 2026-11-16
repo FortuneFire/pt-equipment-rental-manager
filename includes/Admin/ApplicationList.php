@@ -118,7 +118,9 @@ class PT_ERM_Application_List {
 
             <?php self::render_notice(); ?>
 
-            <?php if ( ! empty( $pending['total'] ) ) : ?>
+            <?php if ( is_wp_error( $pending ) ) : ?>
+                <div class="notice notice-error inline"><p><?php echo esc_html( $pending->get_error_message() ); ?></p></div>
+            <?php elseif ( ! empty( $pending['total'] ) ) : ?>
                 <div class="notice notice-info pt-erm-admin__pending">
                     <p>
                         <?php
@@ -167,6 +169,9 @@ class PT_ERM_Application_List {
                 <?php submit_button( __( 'Filter applications', 'pt-equipment-rental-manager' ), 'secondary', '', false ); ?>
             </form>
 
+            <?php if ( is_wp_error( $result ) ) : ?>
+                <div class="notice notice-error inline"><p><?php echo esc_html( $result->get_error_message() ); ?></p></div>
+            <?php else : ?>
             <p class="pt-erm-admin__result-count">
                 <?php
                 printf(
@@ -277,6 +282,7 @@ class PT_ERM_Application_List {
             </table>
 
             <?php self::render_pagination( $result, $base_url, $search, $status ); ?>
+            <?php endif; ?>
         </div>
         <?php
     }

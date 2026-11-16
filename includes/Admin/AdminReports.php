@@ -70,11 +70,13 @@ class PT_ERM_Admin_Reports {
             <?php else : ?>
                 <div class="pt-erm-admin__metric-grid">
                     <?php self::render_metric( __( 'Bookings created in range', 'pt-equipment-rental-manager' ), number_format_i18n( absint( $summary['booking_count'] ) ) ); ?>
-                    <?php self::render_metric( __( 'Overdue rental items', 'pt-equipment-rental-manager' ), number_format_i18n( absint( $summary['overdue_items'] ) ) ); ?>
+                    <?php self::render_metric( __( 'Active rental items', 'pt-equipment-rental-manager' ), number_format_i18n( absint( $summary['active_rentals'] ) ) ); ?>
+                    <?php self::render_metric( __( 'Upcoming collections · 7 days', 'pt-equipment-rental-manager' ), number_format_i18n( absint( $summary['upcoming_collections'] ) ) ); ?>
+                    <?php self::render_metric( __( 'Currently overdue rental items', 'pt-equipment-rental-manager' ), number_format_i18n( absint( $summary['overdue_items'] ) ) ); ?>
                     <?php self::render_metric( __( 'Booked unit-days', 'pt-equipment-rental-manager' ), is_wp_error( $utilization ) ? __( 'Unavailable', 'pt-equipment-rental-manager' ) : number_format_i18n( $utilization['booked_unit_days'], 1 ) ); ?>
                     <?php self::render_metric( __( 'Equipment utilization', 'pt-equipment-rental-manager' ), is_wp_error( $utilization ) ? __( 'Unavailable', 'pt-equipment-rental-manager' ) : $utilization['label'] ); ?>
                 </div>
-                <p class="description"><?php esc_html_e( 'Booked unit-days are calculated from rental dates overlapping the selected range. A utilization percentage is unavailable because the current schema has no rental-specific equipment capacity; WooCommerce stock is not used as a substitute.', 'pt-equipment-rental-manager' ); ?></p>
+                <p class="description"><?php esc_html_e( 'Booked unit-days are calculated from rental dates overlapping the selected range. Rental stock quantity is configured per product, but historic capacity snapshots are not stored, so a period utilization percentage cannot be calculated reliably. The operational figures above are current totals and are not restricted by the selected booking-created date range.', 'pt-equipment-rental-manager' ); ?></p>
 
                 <section class="pt-erm-admin__panel">
                     <h2><?php esc_html_e( 'Rental charges and recorded payments by currency', 'pt-equipment-rental-manager' ); ?></h2>
@@ -141,11 +143,9 @@ class PT_ERM_Admin_Reports {
     }
 
     /**
-     * Estimate utilization from saved booking dates and managed WooCommerce stock.
+     * Sum booked rental unit-days while avoiding an unsupported capacity estimate.
      *
      * @param array|WP_Error $unit_days Booked unit-days by product.
-     * @param string         $from Start date.
-     * @param string         $to End date.
      * @return array|WP_Error
      */
     private static function calculate_utilization( $unit_days ) {

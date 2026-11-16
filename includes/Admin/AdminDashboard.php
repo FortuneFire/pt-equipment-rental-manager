@@ -20,10 +20,13 @@ class PT_ERM_Admin_Dashboard {
 
         self::require_capability();
 
-        $counts      = PT_ERM_Admin_Repository::get_dashboard_counts();
+        $can_manage_applications = current_user_can( 'manage_options' );
+        $counts      = PT_ERM_Admin_Repository::get_dashboard_counts( $can_manage_applications );
         $bookings    = PT_ERM_Admin_Repository::get_recent_bookings();
-        $applications = PT_ERM_Admin_Repository::get_recent_application_activity();
-        $setup       = self::get_setup_checklist();
+        $applications = $can_manage_applications
+            ? PT_ERM_Admin_Repository::get_recent_application_activity()
+            : array();
+        $setup       = self::get_setup_checklist( $can_manage_applications );
         ?>
         <div class="wrap pt-erm-admin pt-erm-dashboard">
             <h1><?php esc_html_e( 'Rental Management Dashboard', 'pt-equipment-rental-manager' ); ?></h1>
@@ -57,11 +60,13 @@ class PT_ERM_Admin_Dashboard {
                             'label' => __( 'Overdue rental items', 'pt-equipment-rental-manager' ),
                             'icon'  => 'dashicons-warning',
                         ),
-                        'pending_applications' => array(
+                    );
+                    if ( $can_manage_applications ) {
+                        $metrics['pending_applications'] = array(
                             'label' => __( 'Pending applications', 'pt-equipment-rental-manager' ),
                             'icon'  => 'dashicons-admin-users',
-                        ),
-                    );
+                        );
+                    }
                     foreach ( $metrics as $key => $metric ) :
                         ?>
                         <article class="pt-erm-admin__metric pt-erm-admin__metric--<?php echo esc_attr( sanitize_html_class( $key ) ); ?>">
@@ -71,7 +76,7 @@ class PT_ERM_Admin_Dashboard {
                         </article>
                     <?php endforeach; ?>
                 </div>
-                <?php if ( $counts['overdue_rentals'] || $counts['upcoming_collections'] || $counts['upcoming_returns'] || $counts['pending_applications'] ) : ?>
+                <?php if ( $counts['overdue_rentals'] || $counts['upcoming_collections'] || $counts['upcoming_returns'] || ( $can_manage_applications && $counts['pending_applications'] ) ) : ?>
                     <section class="pt-erm-admin__panel pt-erm-admin__alerts" aria-labelledby="pt-erm-admin-alerts-heading">
                         <h2 id="pt-erm-admin-alerts-heading"><?php esc_html_e( 'Operational alerts', 'pt-equipment-rental-manager' ); ?></h2>
                         <ul>
@@ -98,7 +103,7 @@ class PT_ERM_Admin_Dashboard {
                                     <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::BOOKINGS_SLUG ) ); ?>"><?php esc_html_e( 'View bookings', 'pt-equipment-rental-manager' ); ?></a>
                                 </li>
                             <?php endif; ?>
-                            <?php if ( $counts['pending_applications'] ) : ?>
+                            <?php if ( $can_manage_applications && $counts['pending_applications'] ) : ?>
                                 <li class="pt-erm-admin__alert--warning">
                                     <span class="dashicons dashicons-admin-users" aria-hidden="true"></span>
                                     <span><strong><?php echo esc_html( number_format_i18n( $counts['pending_applications'] ) ); ?></strong> <?php echo esc_html( _n( 'customer application is awaiting review', 'customer applications are awaiting review', $counts['pending_applications'], 'pt-equipment-rental-manager' ) ); ?></span>
@@ -158,41 +163,43 @@ class PT_ERM_Admin_Dashboard {
                     <?php endif; ?>
                 </section>
 
-                <section class="pt-erm-admin__panel">
-                    <h2><?php esc_html_e( 'Recent application activity', 'pt-equipment-rental-manager' ); ?></h2>
-                    <?php if ( is_wp_error( $applications ) ) : ?>
-                        <?php self::render_error( $applications ); ?>
-                    <?php elseif ( empty( $applications ) ) : ?>
-                        <p><?php esc_html_e( 'No application review activity has been recorded yet.', 'pt-equipment-rental-manager' ); ?></p>
-                    <?php else : ?>
-                        <ul class="pt-erm-admin__activity-list">
-                            <?php foreach ( $applications as $activity ) : ?>
-                                <li>
-                                    <a href="<?php echo esc_url( add_query_arg( array( 'page' => PT_ERM_Admin_Menu::PAGE_SLUG, 'application_id' => absint( $activity['application_id'] ) ), admin_url( 'admin.php' ) ) ); ?>">
-                                        <?php
-                                        printf(
-                                            /* translators: 1: application ID, 2: event description */
-                                            esc_html__( 'Application #%1$d: %2$s', 'pt-equipment-rental-manager' ),
-                                            absint( $activity['application_id'] ),
-                                            esc_html( $activity['event_description'] )
-                                        );
-                                        ?>
-                                    </a>
-                                    <span class="description">
-                                        <?php
-                                        printf(
-                                            /* translators: 1: customer name, 2: date */
-                                            esc_html__( '%1$s · %2$s', 'pt-equipment-rental-manager' ),
-                                            esc_html( $activity['customer_name'] ? $activity['customer_name'] : __( 'Customer unavailable', 'pt-equipment-rental-manager' ) ),
-                                            esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $activity['created_at'] ) )
-                                        );
-                                        ?>
-                                    </span>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                </section>
+                <?php if ( $can_manage_applications ) : ?>
+                    <section class="pt-erm-admin__panel">
+                        <h2><?php esc_html_e( 'Recent application activity', 'pt-equipment-rental-manager' ); ?></h2>
+                        <?php if ( is_wp_error( $applications ) ) : ?>
+                            <?php self::render_error( $applications ); ?>
+                        <?php elseif ( empty( $applications ) ) : ?>
+                            <p><?php esc_html_e( 'No application review activity has been recorded yet.', 'pt-equipment-rental-manager' ); ?></p>
+                        <?php else : ?>
+                            <ul class="pt-erm-admin__activity-list">
+                                <?php foreach ( $applications as $activity ) : ?>
+                                    <li>
+                                        <a href="<?php echo esc_url( add_query_arg( array( 'page' => PT_ERM_Admin_Menu::PAGE_SLUG, 'application_id' => absint( $activity['application_id'] ) ), admin_url( 'admin.php' ) ) ); ?>">
+                                            <?php
+                                            printf(
+                                                /* translators: 1: application ID, 2: event description */
+                                                esc_html__( 'Application #%1$d: %2$s', 'pt-equipment-rental-manager' ),
+                                                absint( $activity['application_id'] ),
+                                                esc_html( $activity['event_description'] )
+                                            );
+                                            ?>
+                                        </a>
+                                        <span class="description">
+                                            <?php
+                                            printf(
+                                                /* translators: 1: customer name, 2: date */
+                                                esc_html__( '%1$s · %2$s', 'pt-equipment-rental-manager' ),
+                                                esc_html( $activity['customer_name'] ? $activity['customer_name'] : __( 'Customer unavailable', 'pt-equipment-rental-manager' ) ),
+                                                esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $activity['created_at'] ) )
+                                            );
+                                            ?>
+                                        </span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    </section>
+                <?php endif; ?>
 
                 <section class="pt-erm-admin__panel">
                     <h2><?php esc_html_e( 'Setup checklist', 'pt-equipment-rental-manager' ); ?></h2>
@@ -202,7 +209,7 @@ class PT_ERM_Admin_Dashboard {
                                 <span class="<?php echo $item['complete'] ? 'pt-erm-admin__check--done' : 'pt-erm-admin__check--todo'; ?>" aria-hidden="true">
                                     <?php echo $item['complete'] ? '✓' : '○'; ?>
                                 </span>
-                                <?php echo esc_html( $item['label'] ); ?>
+                                <span class="pt-erm-admin__check-label"><?php echo esc_html( $item['label'] ); ?></span>
                                 <?php if ( ! empty( $item['url'] ) ) : ?>
                                     <a href="<?php echo esc_url( $item['url'] ); ?>"><?php esc_html_e( 'Open', 'pt-equipment-rental-manager' ); ?></a>
                                 <?php endif; ?>
@@ -211,8 +218,10 @@ class PT_ERM_Admin_Dashboard {
                     </ul>
                     <h3><?php esc_html_e( 'Quick links', 'pt-equipment-rental-manager' ); ?></h3>
                     <p class="pt-erm-admin__quick-links">
-                        <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::PAGE_SLUG . '&status=pending' ) ); ?>"><span class="dashicons dashicons-forms" aria-hidden="true"></span><?php esc_html_e( 'Review applications', 'pt-equipment-rental-manager' ); ?></a>
-                        <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::EQUIPMENT_SLUG ) ); ?>"><span class="dashicons dashicons-products" aria-hidden="true"></span><?php esc_html_e( 'Manage equipment', 'pt-equipment-rental-manager' ); ?></a>
+                        <?php if ( $can_manage_applications ) : ?>
+                            <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::PAGE_SLUG . '&status=pending' ) ); ?>"><span class="dashicons dashicons-forms" aria-hidden="true"></span><?php esc_html_e( 'Review applications', 'pt-equipment-rental-manager' ); ?></a>
+                        <?php endif; ?>
+                        <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::EQUIPMENT_SLUG ) ); ?>"><span class="dashicons dashicons-calendar-alt" aria-hidden="true"></span><?php esc_html_e( 'Rental availability', 'pt-equipment-rental-manager' ); ?></a>
                         <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::SETTINGS_SLUG ) ); ?>"><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span><?php esc_html_e( 'Rental settings', 'pt-equipment-rental-manager' ); ?></a>
                     </p>
                 </section>
@@ -240,9 +249,10 @@ class PT_ERM_Admin_Dashboard {
     /**
      * Get setup checks based on existing site configuration and product data.
      *
+     * @param bool $can_manage_applications Whether the current user can view applications.
      * @return array
      */
-    private static function get_setup_checklist() {
+    private static function get_setup_checklist( $can_manage_applications ) {
 
         $products = get_posts(
             array(
@@ -265,17 +275,19 @@ class PT_ERM_Admin_Dashboard {
             array(
                 'label'    => __( 'At least one product is configured as rentable', 'pt-equipment-rental-manager' ),
                 'complete' => ! empty( $products ),
-                'url'      => admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::EQUIPMENT_SLUG ),
+                'url'      => admin_url( 'edit.php?post_type=product' ),
             ),
             array(
                 'label'    => __( 'Rental application page exists', 'pt-equipment-rental-manager' ),
                 'complete' => $application_page instanceof WP_Post,
-                'url'      => admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::PAGE_SLUG ),
+                'url'      => $can_manage_applications
+                    ? admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::PAGE_SLUG )
+                    : '',
             ),
             array(
                 'label'    => __( 'Review the business scheduling mode', 'pt-equipment-rental-manager' ),
                 'complete' => in_array( get_option( 'pt_erm_scheduling_mode', 'item' ), array( 'item', 'order' ), true ),
-                'url'      => admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::SETTINGS_SLUG . '&tab=scheduling' ),
+                'url'      => admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::SETTINGS_SLUG ),
             ),
         );
     }

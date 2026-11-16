@@ -117,14 +117,16 @@ class PT_ERM_Admin_Menu {
             array( 'PT_ERM_Admin_Bookings', 'render' )
         );
 
-        add_submenu_page(
-            self::MENU_SLUG,
-            __( 'Rental Equipment', 'pt-equipment-rental-manager' ),
-            __( 'Equipment', 'pt-equipment-rental-manager' ),
-            'manage_woocommerce',
-            self::EQUIPMENT_SLUG,
-            array( 'PT_ERM_Admin_Equipment', 'render' )
-        );
+        if ( class_exists( 'WooCommerce' ) ) {
+            add_submenu_page(
+                'woocommerce',
+                __( 'Rental Availability', 'pt-equipment-rental-manager' ),
+                __( 'Rental Availability', 'pt-equipment-rental-manager' ),
+                'manage_woocommerce',
+                self::EQUIPMENT_SLUG,
+                array( 'PT_ERM_Admin_Equipment', 'render' )
+            );
+        }
 
         add_submenu_page(
             self::MENU_SLUG,
@@ -163,8 +165,19 @@ class PT_ERM_Admin_Menu {
         $is_plugin_page = (
             'toplevel_page_' . self::MENU_SLUG === $hook_suffix ||
             0 === strpos( $hook_suffix, self::MENU_SLUG . '_page_' ) ||
-            self::DASHBOARD_SLUG === $page_slug ||
-            self::REPORTS_SLUG === $page_slug
+            in_array(
+                $page_slug,
+                array(
+                    self::MENU_SLUG,
+                    self::DASHBOARD_SLUG,
+                    self::PAGE_SLUG,
+                    self::BOOKINGS_SLUG,
+                    self::EQUIPMENT_SLUG,
+                    self::REPORTS_SLUG,
+                    self::SETTINGS_SLUG,
+                ),
+                true
+            )
         );
 
         if ( ! $is_plugin_page ) {
@@ -180,7 +193,10 @@ class PT_ERM_Admin_Menu {
             file_exists( $admin_panel_css_path ) ? filemtime( $admin_panel_css_path ) : PT_ERM_VERSION
         );
 
-        if ( self::$applications_page_hook === $hook_suffix ) {
+        if (
+            self::$applications_page_hook === $hook_suffix ||
+            self::PAGE_SLUG === $page_slug
+        ) {
             wp_enqueue_style(
                 'pt-erm-admin-applications',
                 PT_ERM_URL . 'assets/css/admin-applications.css',

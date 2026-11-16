@@ -236,6 +236,10 @@ class PT_ERM_Rental_Availability {
                     ? (string) $rental['end_date']
                     : '',
                 'rental_days' => isset( $rental['rental_days'] ) ? absint( $rental['rental_days'] ) : 0,
+                'scheduling_mode' => isset( $rental['scheduling_mode'] ) && is_string( $rental['scheduling_mode'] )
+                    ? $rental['scheduling_mode']
+                    : '',
+                'schedule_invalidated' => ! empty( $rental['schedule_invalidated'] ),
             );
         }
 
@@ -296,6 +300,23 @@ class PT_ERM_Rental_Availability {
                 return new WP_Error(
                     'invalid_rental_availability_items',
                     __( 'Rental availability could not be verified for this request.', 'pt-equipment-rental-manager' )
+                );
+            }
+
+            if (
+                isset( $item['scheduling_mode'] )
+                && (
+                    $mode !== $item['scheduling_mode']
+                    || ! empty( $item['schedule_invalidated'] )
+                )
+            ) {
+                $message = 'order' === $mode
+                    ? __( 'Apply one shared collection and return date to all rental items in your cart before continuing.', 'pt-equipment-rental-manager' )
+                    : __( 'The rental scheduling mode changed. Remove the affected items and add them again from their product pages to select individual dates.', 'pt-equipment-rental-manager' );
+
+                return new WP_Error(
+                    'rental_scheduling_mode_changed',
+                    $message
                 );
             }
 

@@ -478,6 +478,8 @@ class PT_ERM_Product_Rental_Settings {
 
         $product_id = $product->get_id();
         $daily_rate = self::get_daily_rate( $product_id );
+        $scheduling_mode = PT_ERM_Admin_Settings::get_scheduling_mode();
+        $is_order_scheduling = 'order' === $scheduling_mode;
 
         if ( $daily_rate <= 0 ) {
 
@@ -500,6 +502,7 @@ class PT_ERM_Product_Rental_Settings {
             class="cart pt-erm-rental-form"
             method="post"
             data-daily-rate="<?php echo esc_attr( $daily_rate ); ?>"
+            data-scheduling-mode="<?php echo esc_attr( $scheduling_mode ); ?>"
             data-currency-symbol="<?php echo esc_attr( get_woocommerce_currency_symbol() ); ?>"
             data-decimals="<?php echo esc_attr( wc_get_price_decimals() ); ?>"
         >
@@ -508,49 +511,51 @@ class PT_ERM_Product_Rental_Settings {
                 <?php esc_html_e( 'Book This Equipment', 'pt-equipment-rental-manager' ); ?>
             </h3>
 
-            <?php if ( class_exists( 'PT_ERM_Admin_Settings' ) && 'order' === PT_ERM_Admin_Settings::get_scheduling_mode() ) : ?>
+            <?php if ( $is_order_scheduling ) : ?>
                 <p class="pt-erm-order-scheduling-note">
                     <?php esc_html_e( 'Order-level scheduling is active. Every rental item in your cart must use the same collection and return dates.', 'pt-equipment-rental-manager' ); ?>
                 </p>
             <?php endif; ?>
 
-                <?php self::render_capacity_notice(); ?>
+            <?php self::render_capacity_notice(); ?>
 
-            <div class="pt-erm-rental-dates">
+            <?php if ( ! $is_order_scheduling ) : ?>
+                <div class="pt-erm-rental-dates">
 
-                <p class="form-row">
+                    <p class="form-row">
 
-                    <label for="pt_erm_start_date">
-                        <?php esc_html_e( 'Collection Date', 'pt-equipment-rental-manager' ); ?>
-                    </label>
+                        <label for="pt_erm_start_date">
+                            <?php esc_html_e( 'Collection Date', 'pt-equipment-rental-manager' ); ?>
+                        </label>
 
-                    <input
-                        type="date"
-                        id="pt_erm_start_date"
-                        name="pt_erm_start_date"
-                        min="<?php echo esc_attr( $today ); ?>"
-                        required
-                    >
+                        <input
+                            type="date"
+                            id="pt_erm_start_date"
+                            name="pt_erm_start_date"
+                            min="<?php echo esc_attr( $today ); ?>"
+                            required
+                        >
 
-                </p>
+                    </p>
 
-                <p class="form-row">
+                    <p class="form-row">
 
-                    <label for="pt_erm_end_date">
-                        <?php esc_html_e( 'Return Date', 'pt-equipment-rental-manager' ); ?>
-                    </label>
+                        <label for="pt_erm_end_date">
+                            <?php esc_html_e( 'Return Date', 'pt-equipment-rental-manager' ); ?>
+                        </label>
 
-                    <input
-                        type="date"
-                        id="pt_erm_end_date"
-                        name="pt_erm_end_date"
-                        min="<?php echo esc_attr( $today ); ?>"
-                        required
-                    >
+                        <input
+                            type="date"
+                            id="pt_erm_end_date"
+                            name="pt_erm_end_date"
+                            min="<?php echo esc_attr( $today ); ?>"
+                            required
+                        >
 
-                </p>
+                    </p>
 
-            </div>
+                </div>
+            <?php endif; ?>
 
             <div class="pt-erm-rental-quantity">
 
@@ -604,17 +609,19 @@ class PT_ERM_Product_Rental_Settings {
 
                 </div>
 
-                <div class="pt-erm-summary-row">
+                <?php if ( ! $is_order_scheduling ) : ?>
+                    <div class="pt-erm-summary-row">
 
-                    <span>
-                        <?php esc_html_e( 'Rental duration', 'pt-equipment-rental-manager' ); ?>
-                    </span>
+                        <span>
+                            <?php esc_html_e( 'Rental duration', 'pt-equipment-rental-manager' ); ?>
+                        </span>
 
-                    <strong data-rental-duration>
-                        <?php esc_html_e( 'Not selected', 'pt-equipment-rental-manager' ); ?>
-                    </strong>
+                        <strong data-rental-duration>
+                            <?php esc_html_e( 'Not selected', 'pt-equipment-rental-manager' ); ?>
+                        </strong>
 
-                </div>
+                    </div>
+                <?php endif; ?>
 
                 <div class="pt-erm-summary-row">
 
@@ -626,17 +633,19 @@ class PT_ERM_Product_Rental_Settings {
 
                 </div>
 
-                <div class="pt-erm-summary-row pt-erm-summary-total">
+                <?php if ( ! $is_order_scheduling ) : ?>
+                    <div class="pt-erm-summary-row pt-erm-summary-total">
 
-                    <span>
-                        <?php esc_html_e( 'Estimated total', 'pt-equipment-rental-manager' ); ?>
-                    </span>
+                        <span>
+                            <?php esc_html_e( 'Estimated total', 'pt-equipment-rental-manager' ); ?>
+                        </span>
 
-                    <strong data-rental-total>
-                        <?php esc_html_e( 'Not calculated', 'pt-equipment-rental-manager' ); ?>
-                    </strong>
+                        <strong data-rental-total>
+                            <?php esc_html_e( 'Not calculated', 'pt-equipment-rental-manager' ); ?>
+                        </strong>
 
-                </div>
+                    </div>
+                <?php endif; ?>
 
             </div>
 
@@ -707,7 +716,8 @@ class PT_ERM_Product_Rental_Settings {
         }
 
         if (
-            empty( $_POST['pt_erm_rental_nonce'] )
+            ! isset( $_POST['pt_erm_rental_nonce'] )
+            || ! is_string( $_POST['pt_erm_rental_nonce'] )
             || ! wp_verify_nonce(
                 sanitize_text_field(
                     wp_unslash( $_POST['pt_erm_rental_nonce'] )
@@ -725,23 +735,28 @@ class PT_ERM_Product_Rental_Settings {
 
         }
 
-        $start_date = isset( $_POST['pt_erm_start_date'] )
+        if ( 'order' === PT_ERM_Admin_Settings::get_scheduling_mode() ) {
+            if ( self::get_daily_rate( $product_id ) <= 0 ) {
+                wc_add_notice(
+                    'This product does not have a valid rental rate.',
+                    'error'
+                );
+
+                return false;
+            }
+
+            return $passed;
+        }
+
+        $start_date = isset( $_POST['pt_erm_start_date'] ) && is_string( $_POST['pt_erm_start_date'] )
             ? sanitize_text_field( wp_unslash( $_POST['pt_erm_start_date'] ) )
             : '';
 
-        $end_date = isset( $_POST['pt_erm_end_date'] )
+        $end_date = isset( $_POST['pt_erm_end_date'] ) && is_string( $_POST['pt_erm_end_date'] )
             ? sanitize_text_field( wp_unslash( $_POST['pt_erm_end_date'] ) )
             : '';
 
-        $start = DateTimeImmutable::createFromFormat( '!Y-m-d', $start_date );
-        $end   = DateTimeImmutable::createFromFormat( '!Y-m-d', $end_date );
-
-        if (
-            ! $start
-            || ! $end
-            || $start->format( 'Y-m-d' ) !== $start_date
-            || $end->format( 'Y-m-d' ) !== $end_date
-        ) {
+        if ( ! self::get_rental_days( $start_date, $end_date ) ) {
 
             wc_add_notice(
                 'Please enter valid collection and return dates.',
@@ -756,17 +771,6 @@ class PT_ERM_Product_Rental_Settings {
 
             wc_add_notice(
                 'The collection date cannot be in the past.',
-                'error'
-            );
-
-            return false;
-
-        }
-
-        if ( $end <= $start ) {
-
-            wc_add_notice(
-                'The return date must be after the collection date.',
                 'error'
             );
 
@@ -790,6 +794,36 @@ class PT_ERM_Product_Rental_Settings {
     }
 
     /**
+     * Return the exclusive-end rental duration for a valid date pair.
+     *
+     * @param string $start_date Collection date.
+     * @param string $end_date   Return date.
+     * @return int Duration in days, or zero when invalid.
+     */
+    public static function get_rental_days( $start_date, $end_date ) {
+
+        if ( ! is_string( $start_date ) || ! is_string( $end_date ) ) {
+            return 0;
+        }
+
+        $start = DateTimeImmutable::createFromFormat( '!Y-m-d', $start_date );
+        $end   = DateTimeImmutable::createFromFormat( '!Y-m-d', $end_date );
+
+        if (
+            ! $start
+            || ! $end
+            || $start->format( 'Y-m-d' ) !== $start_date
+            || $end->format( 'Y-m-d' ) !== $end_date
+            || $end <= $start
+        ) {
+            return 0;
+        }
+
+        return (int) $start->diff( $end )->days;
+
+    }
+
+    /**
      * Store rental details in the WooCommerce cart item.
      *
      * @param array $cart_item_data Existing cart data.
@@ -802,28 +836,42 @@ class PT_ERM_Product_Rental_Settings {
             return $cart_item_data;
         }
 
-        $start_date = isset( $_POST['pt_erm_start_date'] )
+        $scheduling_mode = PT_ERM_Admin_Settings::get_scheduling_mode();
+        $start_date      = '';
+        $end_date        = '';
+        $rental_days     = 0;
+
+        if ( 'order' === $scheduling_mode && class_exists( 'PT_ERM_Cart_Review' ) ) {
+            $schedule = PT_ERM_Cart_Review::get_shared_schedule();
+
+            if ( is_array( $schedule ) ) {
+                $start_date  = $schedule['start_date'];
+                $end_date    = $schedule['end_date'];
+                $rental_days = $schedule['rental_days'];
+            }
+        } elseif ( 'item' === $scheduling_mode ) {
+            $start_date = isset( $_POST['pt_erm_start_date'] ) && is_string( $_POST['pt_erm_start_date'] )
             ? sanitize_text_field( wp_unslash( $_POST['pt_erm_start_date'] ) )
             : '';
 
-        $end_date = isset( $_POST['pt_erm_end_date'] )
+            $end_date = isset( $_POST['pt_erm_end_date'] ) && is_string( $_POST['pt_erm_end_date'] )
             ? sanitize_text_field( wp_unslash( $_POST['pt_erm_end_date'] ) )
             : '';
 
-        $start = DateTimeImmutable::createFromFormat( '!Y-m-d', $start_date );
-        $end   = DateTimeImmutable::createFromFormat( '!Y-m-d', $end_date );
+            $rental_days = self::get_rental_days( $start_date, $end_date );
+        }
 
-        if ( ! $start || ! $end ) {
+        if ( 'item' === $scheduling_mode && ! $rental_days ) {
             return $cart_item_data;
         }
 
-        $rental_days = (int) $start->diff( $end )->days;
-
         $cart_item_data['pt_erm_rental'] = array(
-            'start_date'  => $start_date,
-            'end_date'    => $end_date,
-            'rental_days' => $rental_days,
-            'daily_rate'  => self::get_daily_rate( $product_id ),
+            'start_date'        => $start_date,
+            'end_date'          => $end_date,
+            'rental_days'       => $rental_days,
+            'daily_rate'        => self::get_daily_rate( $product_id ),
+            'scheduling_mode'   => $scheduling_mode,
+            'schedule_invalidated' => false,
         );
 
         return $cart_item_data;
@@ -851,8 +899,13 @@ class PT_ERM_Product_Rental_Settings {
 
             $rental = $cart_item['pt_erm_rental'];
 
-            $rental_price = (float) $rental['daily_rate']
-                * (int) $rental['rental_days'];
+            $daily_rate = isset( $rental['daily_rate'] ) && is_numeric( $rental['daily_rate'] )
+                ? (float) $rental['daily_rate']
+                : 0;
+            $rental_days = isset( $rental['rental_days'] )
+                ? absint( $rental['rental_days'] )
+                : 0;
+            $rental_price = $daily_rate * max( 1, $rental_days );
 
             $cart_item['data']->set_price( $rental_price );
 
@@ -875,20 +928,27 @@ class PT_ERM_Product_Rental_Settings {
 
         $rental = $cart_item['pt_erm_rental'];
 
-        $item_data[] = array(
-            'key'   => 'Collection Date',
-            'value' => $rental['start_date'],
-        );
+        if (
+            empty( $rental['schedule_invalidated'] )
+            && ! empty( $rental['start_date'] )
+            && ! empty( $rental['end_date'] )
+            && ! empty( $rental['rental_days'] )
+        ) {
+            $item_data[] = array(
+                'key'   => 'Collection Date',
+                'value' => $rental['start_date'],
+            );
 
-        $item_data[] = array(
-            'key'   => 'Return Date',
-            'value' => $rental['end_date'],
-        );
+            $item_data[] = array(
+                'key'   => 'Return Date',
+                'value' => $rental['end_date'],
+            );
 
-        $item_data[] = array(
-            'key'   => 'Rental Duration',
-            'value' => $rental['rental_days'] . ' days',
-        );
+            $item_data[] = array(
+                'key'   => 'Rental Duration',
+                'value' => $rental['rental_days'] . ' days',
+            );
+        }
 
         $item_data[] = array(
             'key'   => 'Daily Rate',

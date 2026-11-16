@@ -169,14 +169,16 @@ class PT_ERM_Admin_Bookings {
                                 <?php echo esc_html( $booking['customer_name'] ? $booking['customer_name'] : __( 'Customer account unavailable', 'pt-equipment-rental-manager' ) ); ?>
                                 <?php if ( ! empty( $booking['customer_email'] ) ) : ?><br><a href="mailto:<?php echo esc_attr( $booking['customer_email'] ); ?>"><?php echo esc_html( $booking['customer_email'] ); ?></a><?php endif; ?>
                             </dd>
-                            <dt><?php esc_html_e( 'Application', 'pt-equipment-rental-manager' ); ?></dt>
-                            <dd>
-                                <?php if ( ! empty( $booking['application_id'] ) ) : ?>
-                                    <a href="<?php echo esc_url( add_query_arg( array( 'page' => PT_ERM_Admin_Menu::PAGE_SLUG, 'application_id' => absint( $booking['application_id'] ) ), admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html( '#' . absint( $booking['application_id'] ) ); ?></a>
-                                <?php else : ?>
-                                    <?php esc_html_e( 'No application linked', 'pt-equipment-rental-manager' ); ?>
-                                <?php endif; ?>
-                            </dd>
+                            <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                                <dt><?php esc_html_e( 'Application', 'pt-equipment-rental-manager' ); ?></dt>
+                                <dd>
+                                    <?php if ( ! empty( $booking['application_id'] ) ) : ?>
+                                        <a href="<?php echo esc_url( add_query_arg( array( 'page' => PT_ERM_Admin_Menu::PAGE_SLUG, 'application_id' => absint( $booking['application_id'] ) ), admin_url( 'admin.php' ) ) ); ?>"><?php echo esc_html( '#' . absint( $booking['application_id'] ) ); ?></a>
+                                    <?php else : ?>
+                                        <?php esc_html_e( 'No application linked', 'pt-equipment-rental-manager' ); ?>
+                                    <?php endif; ?>
+                                </dd>
+                            <?php endif; ?>
                             <dt><?php esc_html_e( 'WooCommerce order', 'pt-equipment-rental-manager' ); ?></dt>
                             <dd><?php self::render_order_link( $booking['woocommerce_order_id'] ); ?></dd>
                             <dt><?php esc_html_e( 'WooCommerce order/payment status', 'pt-equipment-rental-manager' ); ?></dt>

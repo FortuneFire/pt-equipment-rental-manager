@@ -1,5 +1,6 @@
 .pt-erm-admin__pending {
     margin-top: 16px;
+    padding: 10px 14px;
 }
 
 .pt-erm-admin__filters {
@@ -7,11 +8,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin: 18px 0 8px;
+    margin: 18px 0;
 }
 
 .pt-erm-admin__result-count {
-    color: #646970;
+    color: var(--pt-erm-muted);
 }
 
 .pt-erm-admin__table td {
@@ -19,51 +20,55 @@
 }
 
 .pt-erm-admin__row--pending td:first-child {
-    border-left: 3px solid #2271b1;
+    border-left: 3px solid var(--pt-erm-primary);
 }
 
 .pt-erm-status-badge {
     display: inline-block;
     padding: 4px 9px;
-    border-radius: 12px;
-    background: #f0f0f1;
-    color: #3c434a;
+    border: 1px solid var(--pt-erm-border);
+    border-radius: 999px;
+    background: rgba(200, 212, 220, 0.12);
+    color: var(--pt-erm-secondary);
     font-weight: 600;
     line-height: 1.4;
 }
 
 .pt-erm-status-badge--pending {
-    background: #e5f3ff;
-    color: #135e96;
+    background: rgba(34, 81, 116, 0.35);
+    color: #B7D0E0;
 }
 
 .pt-erm-status-badge--approved {
-    background: #edfaef;
-    color: #146c2e;
+    background: rgba(22, 132, 91, 0.2);
+    color: #92DDB4;
 }
 
 .pt-erm-status-badge--declined,
 .pt-erm-status-badge--revoked {
-    background: #fcf0f1;
-    color: #8a2424;
+    background: rgba(157, 25, 22, 0.28);
+    color: #FFB7B0;
 }
 
 .pt-erm-admin__detail-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 18px;
 }
 
 .pt-erm-admin__card {
     margin: 16px 0;
     padding: 20px;
-    border: 1px solid #dcdcde;
-    background: #fff;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+    border: 1px solid var(--pt-erm-border);
+    border-radius: 10px;
+    background: var(--pt-erm-surface);
+    color: var(--pt-erm-secondary);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 }
 
 .pt-erm-admin__card h2 {
-    margin-top: 0;
+    margin: 0 0 16px;
+    color: var(--pt-erm-text);
 }
 
 .pt-erm-admin__data-list {
@@ -75,13 +80,14 @@
 
 .pt-erm-admin__data-item dt {
     margin-bottom: 4px;
-    color: #646970;
+    color: var(--pt-erm-muted);
     font-weight: 600;
 }
 
 .pt-erm-admin__data-item dd {
     margin: 0;
     overflow-wrap: anywhere;
+    color: var(--pt-erm-secondary);
 }
 
 .pt-erm-admin__documents,
@@ -93,11 +99,12 @@
 .pt-erm-admin__documents li,
 .pt-erm-admin__history li {
     margin-bottom: 12px;
+    color: var(--pt-erm-secondary);
 }
 
 .pt-erm-admin__history span {
     display: block;
-    color: #646970;
+    color: var(--pt-erm-muted);
 }
 
 .pt-erm-admin__history p {
@@ -107,7 +114,13 @@
 .pt-erm-admin__review-form > label {
     display: block;
     margin: 12px 0 6px;
+    color: var(--pt-erm-secondary);
     font-weight: 600;
+}
+
+.pt-erm-admin__review-form textarea {
+    width: 100%;
+    max-width: 760px;
 }
 
 .pt-erm-admin__actions {
@@ -121,6 +134,12 @@
     margin-top: 20px;
 }
 
+.pt-erm-admin :focus-visible {
+    outline: 2px solid var(--pt-erm-muted);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(34, 81, 116, 0.55);
+}
+
 @media (max-width: 782px) {
     .pt-erm-admin__detail-grid,
     .pt-erm-admin__data-list {
@@ -129,5 +148,10 @@
 
     .pt-erm-admin__card {
         padding: 16px;
+    }
+
+    .pt-erm-admin__filters input[type="search"] {
+        min-width: 0;
+        width: 100%;
     }
 }

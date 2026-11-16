@@ -37,6 +37,12 @@ class PT_ERM_Booking_Creation_Service {
     public static function init() {
 
         add_action(
+            'woocommerce_checkout_create_order',
+            array( __CLASS__, 'snapshot_scheduling_mode' ),
+            10,
+            2
+        );
+        add_action(
             'woocommerce_checkout_order_processed',
             array( __CLASS__, 'create_from_checkout' ),
             20,
@@ -60,6 +66,40 @@ class PT_ERM_Booking_Creation_Service {
             'admin_notices',
             array( __CLASS__, 'render_retry_notice' )
         );
+    }
+
+    /**
+     * Capture the configured scheduling mode before a rental order is saved.
+     *
+     * @param WC_Order $order Order being created.
+     * @param array    $data  Checkout data.
+     * @return void
+     */
+    public static function snapshot_scheduling_mode( $order, $data ) {
+
+        if (
+            ! $order instanceof WC_Order
+            || ! function_exists( 'WC' )
+            || ! WC()
+            || ! WC()->cart
+            || $order->get_meta( self::SCHEDULING_MODE_META_KEY, true )
+        ) {
+            return;
+        }
+
+        foreach ( WC()->cart->get_cart() as $cart_item ) {
+            if (
+                is_array( $cart_item )
+                && ! empty( $cart_item['pt_erm_rental'] )
+            ) {
+                $order->update_meta_data(
+                    self::SCHEDULING_MODE_META_KEY,
+                    PT_ERM_Admin_Settings::get_scheduling_mode()
+                );
+                return;
+            }
+        }
+
     }
 
     /**

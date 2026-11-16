@@ -12,8 +12,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const durationOutput = form.querySelector('[data-rental-duration]');
         const quantityOutput = form.querySelector('[data-rental-quantity]');
         const totalOutput = form.querySelector('[data-rental-total]');
+        const requiresProductDates = 'item' === form.dataset.schedulingMode;
 
-        if (!startDate || !endDate || !quantity || !summary) {
+        if (!quantity || !summary || (requiresProductDates && (!startDate || !endDate))) {
             return;
         }
 
@@ -27,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function getRentalDays() {
 
-            if (!startDate.value || !endDate.value) {
+            if (!requiresProductDates || !startDate.value || !endDate.value) {
                 return 0;
             }
 
@@ -47,42 +48,51 @@ document.addEventListener('DOMContentLoaded', function () {
 
             quantityOutput.textContent = units;
 
-            if (days > 0 && dailyRate > 0) {
+            if (requiresProductDates && days > 0 && dailyRate > 0) {
 
                 const total = dailyRate * days * units;
 
-                durationOutput.textContent = days + (days === 1 ? ' day' : ' days');
-                totalOutput.textContent = formatMoney(total);
+                if (durationOutput) {
+                    durationOutput.textContent = days + (days === 1 ? ' day' : ' days');
+                }
+                if (totalOutput) {
+                    totalOutput.textContent = formatMoney(total);
+                }
 
-            } else {
+            } else if (requiresProductDates) {
 
-                durationOutput.textContent = 'Not selected';
-                totalOutput.textContent = 'Not calculated';
+                if (durationOutput) {
+                    durationOutput.textContent = 'Not selected';
+                }
+                if (totalOutput) {
+                    totalOutput.textContent = 'Not calculated';
+                }
 
             }
 
         }
 
-        startDate.addEventListener('change', function () {
+        if (requiresProductDates) {
+            startDate.addEventListener('change', function () {
 
-            if (startDate.value) {
+                if (startDate.value) {
 
-                const nextDay = new Date(startDate.value + 'T00:00:00Z');
-                nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+                    const nextDay = new Date(startDate.value + 'T00:00:00Z');
+                    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
 
-                endDate.min = nextDay.toISOString().slice(0, 10);
+                    endDate.min = nextDay.toISOString().slice(0, 10);
 
-                if (endDate.value && endDate.value <= startDate.value) {
-                    endDate.value = '';
+                    if (endDate.value && endDate.value <= startDate.value) {
+                        endDate.value = '';
+                    }
                 }
 
-            }
+                updateSummary();
 
-            updateSummary();
+            });
 
-        });
-
-        endDate.addEventListener('change', updateSummary);
+            endDate.addEventListener('change', updateSummary);
+        }
         quantity.addEventListener('input', updateSummary);
 
         if (decrease) {
@@ -100,6 +110,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         form.addEventListener('submit', function (event) {
+
+            if (!requiresProductDates) {
+                return;
+            }
 
             const days = getRentalDays();
 

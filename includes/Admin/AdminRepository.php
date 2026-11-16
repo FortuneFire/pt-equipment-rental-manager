@@ -14,9 +14,10 @@ class PT_ERM_Admin_Repository {
     /**
      * Retrieve dashboard counts.
      *
+     * @param bool $include_applications Include application counts when authorized.
      * @return array|WP_Error
      */
-    public static function get_dashboard_counts() {
+    public static function get_dashboard_counts( $include_applications = false ) {
 
         global $wpdb;
 
@@ -47,7 +48,7 @@ class PT_ERM_Admin_Repository {
                     AND items.rental_start_date <= %s
                     AND items.item_status NOT IN ('cancelled', 'returned', 'completed')
                     AND items.item_status NOT IN ('under_inspection', 'damaged')
-                    AND bookings.booking_status NOT IN ('cancelled', 'rejected', 'expired', 'completed')",
+                    AND bookings.booking_status IN ('confirmed', 'in_progress')",
                 array( $today, $week_to ),
             ),
             'upcoming_returns' => array(
@@ -72,13 +73,16 @@ class PT_ERM_Admin_Repository {
                     AND bookings.booking_status NOT IN ('cancelled', 'rejected', 'expired', 'completed')",
                 array( $today ),
             ),
-            'pending_applications' => array(
+        );
+
+        if ( $include_applications ) {
+            $queries['pending_applications'] = array(
                 "SELECT COUNT(*)
                 FROM {$tables['applications']}
                 WHERE application_status = %s",
                 array( 'pending' ),
-            ),
-        );
+            );
+        }
 
         $counts = array();
 
@@ -772,30 +776,41 @@ class PT_ERM_Admin_Repository {
             );
         }
 
+        $today   = current_time( 'Y-m-d' );
+        $week_to = wp_date( 'Y-m-d', current_datetime()->getTimestamp() + ( 7 * DAY_IN_SECONDS ) );
         $wpdb->last_error = '';
-        $overdue_rows = $wpdb->get_results(
+        $operational_metrics = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT bookings.currency, COUNT(*) AS overdue_items
+                "SELECT
+                    COALESCE(SUM(CASE
+                        WHEN items.item_status IN ('collected', 'in_progress', 'rented_out', 'overdue')
+                            AND bookings.booking_status NOT IN ('cancelled', 'rejected', 'expired', 'completed')
+                        THEN 1 ELSE 0 END), 0) AS active_rentals,
+                    COALESCE(SUM(CASE
+                        WHEN items.rental_start_date >= %s
+                            AND items.rental_start_date <= %s
+                            AND items.item_status NOT IN ('cancelled', 'returned', 'completed', 'under_inspection', 'damaged')
+                            AND bookings.booking_status IN ('confirmed', 'in_progress')
+                        THEN 1 ELSE 0 END), 0) AS upcoming_collections,
+                    COALESCE(SUM(CASE
+                        WHEN items.rental_end_date < %s
+                            AND items.item_status IN ('collected', 'in_progress', 'rented_out', 'overdue')
+                            AND bookings.booking_status NOT IN ('cancelled', 'rejected', 'expired', 'completed')
+                        THEN 1 ELSE 0 END), 0) AS overdue_items
                 FROM {$tables['booking_items']} AS items
                 INNER JOIN {$tables['bookings']} AS bookings
-                    ON bookings.id = items.booking_id
-                WHERE DATE(bookings.created_at) >= %s
-                    AND DATE(bookings.created_at) <= %s
-                    AND items.rental_end_date < %s
-                    AND items.item_status IN ('collected', 'in_progress', 'rented_out', 'overdue')
-                    AND bookings.booking_status NOT IN ('cancelled', 'rejected', 'expired')
-                GROUP BY bookings.currency",
-                $from,
-                $to,
-                current_time( 'Y-m-d' )
+                    ON bookings.id = items.booking_id",
+                $today,
+                $week_to,
+                $today
             ),
             ARRAY_A
         );
 
-        if ( ! empty( $wpdb->last_error ) || ! is_array( $overdue_rows ) ) {
+        if ( ! empty( $wpdb->last_error ) || ! is_array( $operational_metrics ) ) {
             return new WP_Error(
-                'admin_report_overdue_failed',
-                __( 'Overdue rental data could not be loaded.', 'pt-equipment-rental-manager' )
+                'admin_report_operational_metrics_failed',
+                __( 'Current rental operations could not be loaded.', 'pt-equipment-rental-manager' )
             );
         }
 
@@ -825,25 +840,20 @@ class PT_ERM_Admin_Repository {
             );
         }
 
-        $overdue_by_currency = array();
-        foreach ( $overdue_rows as $row ) {
-            $overdue_by_currency[ $row['currency'] ] = absint( $row['overdue_items'] );
-        }
         $item_states_by_currency = array();
         foreach ( $item_state_rows as $row ) {
             $item_states_by_currency[ $row['currency'] ] = $row;
         }
 
         $summary = array(
-            'booking_count' => 0,
-            'overdue_items' => 0,
-            'currencies'    => array(),
+            'booking_count'      => 0,
+            'active_rentals'      => absint( $operational_metrics['active_rentals'] ),
+            'upcoming_collections' => absint( $operational_metrics['upcoming_collections'] ),
+            'overdue_items'       => absint( $operational_metrics['overdue_items'] ),
+            'currencies'          => array(),
         );
         foreach ( $summary_rows as $row ) {
             $currency = sanitize_text_field( $row['currency'] );
-            $row['overdue_items'] = isset( $overdue_by_currency[ $currency ] )
-                ? $overdue_by_currency[ $currency ]
-                : 0;
             $row['active_rental_items'] = isset( $item_states_by_currency[ $currency ] )
                 ? absint( $item_states_by_currency[ $currency ]['active_rental_items'] )
                 : 0;
@@ -851,7 +861,6 @@ class PT_ERM_Admin_Repository {
                 ? absint( $item_states_by_currency[ $currency ]['completed_rental_items'] )
                 : 0;
             $summary['booking_count'] += absint( $row['booking_count'] );
-            $summary['overdue_items'] += absint( $row['overdue_items'] );
             $summary['currencies'][] = $row;
         }
 

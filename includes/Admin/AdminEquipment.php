@@ -33,7 +33,7 @@ class PT_ERM_Admin_Equipment {
         if ( ! function_exists( 'wc_get_product' ) ) {
             ?>
             <div class="wrap pt-erm-admin">
-                <h1><?php esc_html_e( 'Rental Equipment', 'pt-equipment-rental-manager' ); ?></h1>
+                <h1><?php esc_html_e( 'Rental Availability', 'pt-equipment-rental-manager' ); ?></h1>
                 <div class="notice notice-error"><p><?php esc_html_e( 'WooCommerce is required to manage rental equipment.', 'pt-equipment-rental-manager' ); ?></p></div>
             </div>
             <?php
@@ -65,8 +65,8 @@ class PT_ERM_Admin_Equipment {
         $selected_month = $month_date;
         ?>
         <div class="wrap pt-erm-admin">
-            <h1><?php esc_html_e( 'Rental Equipment', 'pt-equipment-rental-manager' ); ?></h1>
-            <p class="description"><?php esc_html_e( 'Equipment data comes from WooCommerce products and rental booking records. The calendar is an operational overview, not an availability guarantee or checkout hold.', 'pt-equipment-rental-manager' ); ?></p>
+            <h1><?php esc_html_e( 'Rental Availability', 'pt-equipment-rental-manager' ); ?></h1>
+            <p class="description"><?php esc_html_e( 'Products, pricing and WooCommerce stock remain managed in Products. Use this operational view to review rental capacity and maintain unavailable periods; it is not an availability guarantee or checkout hold.', 'pt-equipment-rental-manager' ); ?></p>
             <?php self::render_notice(); ?>
             <?php if ( $month_error ) : ?>
                 <div class="notice notice-error inline"><p><?php esc_html_e( 'The requested calendar month was invalid. The current month is shown instead.', 'pt-equipment-rental-manager' ); ?></p></div>
@@ -608,7 +608,7 @@ class PT_ERM_Admin_Equipment {
     private static function require_capability() {
 
         if ( ! current_user_can( 'manage_woocommerce' ) ) {
-            wp_die( esc_html__( 'You do not have permission to manage rental equipment.', 'pt-equipment-rental-manager' ), '', array( 'response' => 403 ) );
+            wp_die( esc_html__( 'You do not have permission to manage rental availability.', 'pt-equipment-rental-manager' ), '', array( 'response' => 403 ) );
         }
     }
 }

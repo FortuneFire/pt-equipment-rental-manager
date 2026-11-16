@@ -19,6 +19,7 @@ class PT_ERM_Application_Actions {
     private static $transitions = array(
         'pending'  => array( 'approved', 'declined' ),
         'approved' => array( 'revoked' ),
+        'revoked'  => array( 'approved' ),
     );
 
     /**

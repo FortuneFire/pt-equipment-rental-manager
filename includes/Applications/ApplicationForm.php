@@ -38,6 +38,16 @@ class PT_ERM_Application_Form {
 
         $user = wp_get_current_user();
 
+        $eligibility = PT_ERM_Customer_Eligibility::get_status(
+            $user->ID
+        );
+
+        if ( ! $eligibility['can_submit_application'] ) {
+            return '<div class="woocommerce-info pt-erm-application-status">'
+                . esc_html( $eligibility['message'] )
+                . '</div>';
+        }
+
         $first_name = get_user_meta( $user->ID, 'first_name', true );
         $last_name  = get_user_meta( $user->ID, 'last_name', true );
         $phone      = get_user_meta( $user->ID, 'billing_phone', true );

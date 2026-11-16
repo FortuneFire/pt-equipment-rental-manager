@@ -328,6 +328,9 @@ class PT_ERM_Application_Details {
             'approved' => array(
                 'revoked' => __( 'Revoke approval', 'pt-equipment-rental-manager' ),
             ),
+            'revoked'  => array(
+                'approved' => __( 'Restore rental approval', 'pt-equipment-rental-manager' ),
+            ),
         );
 
         if ( ! isset( $actions[ $status ] ) ) {

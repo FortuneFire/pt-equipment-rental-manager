@@ -73,6 +73,15 @@ class PT_ERM_Application_Handler {
         $data
     ) {
 
+        if ( ! PT_ERM_Customer_Eligibility::can_submit_application( $customer_id ) ) {
+            $eligibility = PT_ERM_Customer_Eligibility::get_status( $customer_id );
+
+            return new WP_Error(
+                'application_submission_unavailable',
+                $eligibility['message']
+            );
+        }
+
         $application = null;
 
         if ( $application_id ) {
@@ -252,6 +261,15 @@ class PT_ERM_Application_Handler {
 
         $customer_id = self::verify_request();
 
+        if ( ! PT_ERM_Customer_Eligibility::can_submit_application( $customer_id ) ) {
+            $eligibility = PT_ERM_Customer_Eligibility::get_status( $customer_id );
+
+            wp_send_json_error(
+                array( 'message' => $eligibility['message'] ),
+                409
+            );
+        }
+
         $application_id = isset( $_POST['application_id'] )
             ? absint( $_POST['application_id'] )
             : 0;
@@ -358,8 +376,8 @@ class PT_ERM_Application_Handler {
 
         if ( ! $submitted ) {
             wp_send_json_error(
-                array( 'message' => 'Your application could not be submitted. Please try again.' ),
-                500
+                array( 'message' => 'Your application could not be submitted. Another application may already be awaiting review.' ),
+                409
             );
         }
 

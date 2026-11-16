@@ -9,35 +9,68 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+$customer_id = absint( get_current_user_id() );
 $current_user = wp_get_current_user();
 
 $first_name = ! empty( $current_user->first_name )
     ? $current_user->first_name
     : $current_user->display_name;
 
-$customer_status = get_user_meta(
-    $current_user->ID,
-    '_pt_erm_customer_status',
-    true
-);
+$eligibility = class_exists( 'PT_ERM_Customer_Eligibility' )
+    ? PT_ERM_Customer_Eligibility::get_status( $customer_id )
+    : null;
 
-if ( empty( $customer_status ) ) {
-    $customer_status = 'not_applied';
-}
+$customer_status = (
+    is_array( $eligibility )
+    && isset( $eligibility['status'] )
+    && is_string( $eligibility['status'] )
+)
+    ? sanitize_key( $eligibility['status'] )
+    : 'unavailable';
 
 $status_labels = array(
     'not_applied' => __( "Hasn't applied", 'pt-equipment-rental-manager' ),
+    'draft'       => __( 'Application in progress', 'pt-equipment-rental-manager' ),
     'pending'     => __( 'Application pending', 'pt-equipment-rental-manager' ),
     'approved'    => __( 'Approved', 'pt-equipment-rental-manager' ),
     'declined'    => __( 'Declined', 'pt-equipment-rental-manager' ),
     'revoked'     => __( 'Access revoked', 'pt-equipment-rental-manager' ),
+    'unavailable' => __( 'Status unavailable', 'pt-equipment-rental-manager' ),
 );
 
 $status_label = isset( $status_labels[ $customer_status ] )
     ? $status_labels[ $customer_status ]
-    : __( 'Unknown', 'pt-equipment-rental-manager' );
+    : $status_labels['unavailable'];
+
+if ( ! isset( $status_labels[ $customer_status ] ) ) {
+    $customer_status = 'unavailable';
+}
 
 $status_class = sanitize_html_class( $customer_status );
+
+$active_rental_count = class_exists( 'PT_ERM_Booking_Repository' )
+    ? PT_ERM_Booking_Repository::count_active_rentals( $customer_id )
+    : null;
+
+$recent_bookings = class_exists( 'PT_ERM_Booking_Repository' )
+    ? PT_ERM_Booking_Repository::get_recent_bookings( $customer_id )
+    : null;
+
+$active_rental_count_available = is_int( $active_rental_count )
+    && $active_rental_count >= 0;
+
+$recent_bookings_available = is_array( $recent_bookings );
+
+$booking_status_labels = array(
+    'pending_approval' => __( 'Pending Approval', 'pt-equipment-rental-manager' ),
+    'awaiting_deposit' => __( 'Awaiting Deposit', 'pt-equipment-rental-manager' ),
+    'confirmed'        => __( 'Confirmed', 'pt-equipment-rental-manager' ),
+    'in_progress'      => __( 'Active Rental', 'pt-equipment-rental-manager' ),
+    'completed'        => __( 'Rental Completed', 'pt-equipment-rental-manager' ),
+    'cancelled'        => __( 'Cancelled', 'pt-equipment-rental-manager' ),
+    'rejected'         => __( 'Rejected', 'pt-equipment-rental-manager' ),
+    'expired'          => __( 'Expired', 'pt-equipment-rental-manager' ),
+);
 
 $shop_url = function_exists( 'wc_get_page_permalink' )
     ? wc_get_page_permalink( 'shop' )
@@ -127,10 +160,40 @@ $security_url = function_exists( 'wc_get_account_endpoint_url' )
                     <?php esc_html_e( 'Active Rentals', 'pt-equipment-rental-manager' ); ?>
                 </span>
 
-                <strong class="pt-erm-dashboard__stat-value">0</strong>
+                <strong class="pt-erm-dashboard__stat-value">
+                    <?php
+                    echo $active_rental_count_available
+                        ? esc_html( number_format_i18n( $active_rental_count ) )
+                        : esc_html__( 'Unavailable', 'pt-equipment-rental-manager' );
+                    ?>
+                </strong>
 
                 <span class="pt-erm-dashboard__stat-description">
-                    <?php esc_html_e( 'No active rentals yet', 'pt-equipment-rental-manager' ); ?>
+                    <?php
+                    if ( ! $active_rental_count_available ) {
+                        esc_html_e(
+                            'The active rental count could not be loaded.',
+                            'pt-equipment-rental-manager'
+                        );
+                    } elseif ( 0 === $active_rental_count ) {
+                        esc_html_e(
+                            'No active rentals yet',
+                            'pt-equipment-rental-manager'
+                        );
+                    } else {
+                        printf(
+                            esc_html(
+                                _n(
+                                    '%s active rental',
+                                    '%s active rentals',
+                                    $active_rental_count,
+                                    'pt-equipment-rental-manager'
+                                )
+                            ),
+                            esc_html( number_format_i18n( $active_rental_count ) )
+                        );
+                    }
+                    ?>
                 </span>
 
             </div>
@@ -244,29 +307,103 @@ $security_url = function_exists( 'wc_get_account_endpoint_url' )
 
             </div>
 
-            <div class="pt-erm-dashboard__empty-state">
+            <?php if ( ! $recent_bookings_available ) : ?>
 
-                <span class="dashicons dashicons-calendar" aria-hidden="true"></span>
-
-                <h4>
-                    <?php esc_html_e( 'No rentals yet', 'pt-equipment-rental-manager' ); ?>
-                </h4>
-
-                <p>
+                <p role="status">
                     <?php esc_html_e(
-                        'Your rental activity will appear here once you make a booking.',
+                        'Recent rentals could not be loaded. Please try again later.',
                         'pt-equipment-rental-manager'
                     ); ?>
                 </p>
 
-                <a
-                    class="pt-erm-dashboard__button"
-                    href="<?php echo esc_url( $shop_url ); ?>"
-                >
-                    <?php esc_html_e( 'Explore Equipment', 'pt-equipment-rental-manager' ); ?>
-                </a>
+            <?php elseif ( empty( $recent_bookings ) ) : ?>
 
-            </div>
+                <div class="pt-erm-dashboard__empty-state">
+
+                    <span class="dashicons dashicons-calendar" aria-hidden="true"></span>
+
+                    <h4>
+                        <?php esc_html_e( 'No rentals yet', 'pt-equipment-rental-manager' ); ?>
+                    </h4>
+
+                    <p>
+                        <?php esc_html_e(
+                            'Your rental activity will appear here once you make a booking.',
+                            'pt-equipment-rental-manager'
+                        ); ?>
+                    </p>
+
+                    <a
+                        class="pt-erm-dashboard__button"
+                        href="<?php echo esc_url( $shop_url ); ?>"
+                    >
+                        <?php esc_html_e( 'Explore Equipment', 'pt-equipment-rental-manager' ); ?>
+                    </a>
+
+                </div>
+
+            <?php else : ?>
+
+                <div class="pt-erm-dashboard__recent-rentals">
+
+                    <?php foreach ( $recent_bookings as $booking ) : ?>
+                        <?php
+                        $booking_status = sanitize_key( $booking['booking_status'] );
+                        $booking_status_label = isset( $booking_status_labels[ $booking_status ] )
+                            ? $booking_status_labels[ $booking_status ]
+                            : __( 'Status unavailable', 'pt-equipment-rental-manager' );
+                        ?>
+
+                        <article class="pt-erm-dashboard__recent-rental">
+
+                            <h4>
+                                <?php
+                                printf(
+                                    /* translators: %s: booking number */
+                                    esc_html__( 'Booking %s', 'pt-equipment-rental-manager' ),
+                                    esc_html( $booking['booking_number'] )
+                                );
+                                ?>
+                            </h4>
+
+                            <p>
+                                <strong><?php esc_html_e( 'Status:', 'pt-equipment-rental-manager' ); ?></strong>
+                                <?php echo esc_html( $booking_status_label ); ?>
+                            </p>
+
+                            <?php if ( ! empty( $booking['items'] ) ) : ?>
+                                <ul>
+                                    <?php foreach ( $booking['items'] as $item ) : ?>
+                                        <li>
+                                            <strong><?php echo esc_html( $item['product_name'] ); ?></strong>
+                                            <span>
+                                                <?php
+                                                printf(
+                                                    /* translators: 1: rental start date, 2: rental end date */
+                                                    esc_html__( '%1$s to %2$s', 'pt-equipment-rental-manager' ),
+                                                    esc_html( $item['rental_start_date'] ),
+                                                    esc_html( $item['rental_end_date'] )
+                                                );
+                                                ?>
+                                            </span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php else : ?>
+                                <p>
+                                    <?php esc_html_e(
+                                        'Rental item details are unavailable.',
+                                        'pt-equipment-rental-manager'
+                                    ); ?>
+                                </p>
+                            <?php endif; ?>
+
+                        </article>
+                    <?php endforeach; ?>
+
+                </div>
+
+            <?php endif; ?>
 
         </div>
 

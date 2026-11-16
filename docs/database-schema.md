@@ -126,6 +126,10 @@ One booking may contain multiple equipment items.
 | customer_id | BIGINT UNSIGNED | No | - | WordPress customer ID |
 | application_id | BIGINT UNSIGNED | Yes | NULL | Customer application reference |
 | woocommerce_order_id | BIGINT UNSIGNED | Yes | NULL | Linked WooCommerce order |
+| scheduling_mode | VARCHAR(20) | No | item | Scheduling mode snapshotted for this booking |
+| collection_date | DATE | Yes | NULL | Shared collection date for order-level scheduling |
+| return_date | DATE | Yes | NULL | Shared return date for order-level scheduling |
+| rental_days | INT UNSIGNED | Yes | NULL | Shared duration for order-level scheduling |
 | booking_status | VARCHAR(32) | No | pending_approval | Overall booking status |
 | currency | VARCHAR(10) | No | - | Booking currency snapshot |
 | rental_subtotal | DECIMAL(19,4) | No | 0.0000 | Rental subtotal |
@@ -160,6 +164,8 @@ One booking may contain multiple equipment items.
 - KEY (`hold_expires_at`)
 
 The WooCommerce order ID is nullable until the order is created. Multiple NULL values are permitted by the unique index.
+
+`scheduling_mode` preserves the active business mode at booking creation. Order-level dates and duration are stored on the booking; item-level dates and durations remain snapshotted on each booking item. Changing the business setting does not rewrite existing booking records.
 
 ## 3.3 Booking status values
 
@@ -207,6 +213,7 @@ Different items within the same booking may have different rental dates.
 |---|---|---|---|---|
 | id | BIGINT UNSIGNED | No | Auto increment | Primary key |
 | booking_id | BIGINT UNSIGNED | No | - | Parent booking ID |
+| woocommerce_order_item_id | BIGINT UNSIGNED | Yes | NULL | Source WooCommerce order line; unique idempotency key |
 | product_id | BIGINT UNSIGNED | No | - | WooCommerce product ID |
 | product_name | VARCHAR(255) | No | - | Product name snapshot |
 | product_sku | VARCHAR(100) | Yes | NULL | Product SKU snapshot |
@@ -228,6 +235,7 @@ Different items within the same booking may have different rental dates.
 
 - PRIMARY KEY (`id`)
 - KEY (`booking_id`)
+- UNIQUE KEY (`woocommerce_order_item_id`)
 - KEY (`product_id`)
 - KEY (`product_id`, `rental_start_date`, `rental_end_date`)
 - KEY (`item_status`)
@@ -244,6 +252,8 @@ Different items within the same booking may have different rental dates.
 - `overdue`
 - `cancelled`
 - `damaged`
+
+The administration workflow also stores `awaiting_fulfilment`, `ready_for_collection`, and `rented_out` for new operational transitions. Existing values are retained and displayed as legacy states rather than rewritten. Booking-level `partially_returned` and date-derived `overdue` are aggregate conditions, not item records. A complete line return is recorded on the booking item; partial unit returns and per-unit condition reports require additional schema and are not represented.
 
 ## 4.4 Product snapshots
 
@@ -539,19 +549,11 @@ This ensures consecutive bookings can share a boundary date without being consid
 
 ## 10.4 Inventory calculation
 
-Available inventory is calculated using:
+Rental capacity is stored in the WooCommerce product meta key `_pt_erm_rental_stock_quantity`, independently from WooCommerce stock. The equipment calendar and classic checkout use:
 
-`Available = Total inventory - Booked quantity - Active holds - Blocked quantity`
+`Remaining rental capacity = Rental Stock Quantity - overlapping active booking quantity - unavailable-period quantity`
 
-Availability must consider:
-
-- WooCommerce product inventory quantity.
-- Confirmed rental allocations.
-- Active temporary checkout holds.
-- Maintenance blocks.
-- Damage blocks.
-- Internal reservations.
-- Equipment that has not actually been returned.
+The configured turnaround buffer is applied around existing bookings. Cancelled bookings and cancelled, returned or completed booking items do not consume capacity. Classic checkout fails closed when capacity is unset or availability data cannot be loaded.
 
 ## 10.5 Actual returns
 
@@ -561,54 +563,9 @@ Equipment remains unavailable until its actual return is recorded and the requir
 
 ---
 
-# 11. Temporary Inventory Holds
+# 11. Inventory Holds
 
-Temporary holds prevent simultaneous customers from booking the same available stock during checkout.
-
-## 11.1 Hold duration
-
-The default hold duration is 30 minutes.
-
-The expiry timestamp is stored in:
-
-`hold_expires_at`
-
-## 11.2 Hold lifecycle
-
-1. Customer selects rental equipment and dates.
-2. The system validates availability.
-3. The customer proceeds to checkout.
-4. The plugin creates the booking and temporary inventory allocation.
-5. The 30-minute expiry period begins.
-6. The customer pays the required booking deposit.
-7. Successful payment confirms the booking.
-8. Expired or abandoned holds are released.
-
-## 11.3 Hold expiration
-
-If payment has not succeeded before expiry:
-
-- The booking becomes `expired`.
-- The inventory allocation is released.
-- The customer must check availability again before retrying.
-
-A late payment must not automatically confirm a booking if the inventory has already been released. The system must revalidate availability and handle payment reconciliation safely.
-
-## 11.4 Pending customer approval
-
-Customers awaiting first-time approval do not reserve inventory for 30 minutes.
-
-The hold starts only when an approved customer enters checkout.
-
-## 11.5 Concurrency protection
-
-Inventory allocation must be protected against simultaneous checkout requests.
-
-Implementation must use appropriate database transactions and row-level locking.
-
-When processing multiple products, lock inventory records in a consistent order to reduce deadlock risk.
-
-Availability must be recalculated while the relevant inventory records are locked, before creating a hold.
+The `hold_expires_at` booking column is reserved for a future hold workflow. The current checkout implementation does not create, confirm, or release temporary inventory holds. Classic checkout serializes capacity checks with per-product database advisory locks; these locks do not create a time-limited booking hold.
 
 ---
 

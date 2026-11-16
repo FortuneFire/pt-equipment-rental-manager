@@ -15,7 +15,7 @@ class PT_ERM_Schema {
     /**
      * Current database schema version.
      */
-    const VERSION = '1.1.1';
+    const VERSION = '1.1.2';
 
     /**
      * Return all custom database table names.
@@ -55,6 +55,10 @@ class PT_ERM_Schema {
                 customer_id bigint(20) unsigned NOT NULL,
                 application_id bigint(20) unsigned DEFAULT NULL,
                 woocommerce_order_id bigint(20) unsigned DEFAULT NULL,
+                scheduling_mode varchar(20) NOT NULL DEFAULT 'item',
+                collection_date date DEFAULT NULL,
+                return_date date DEFAULT NULL,
+                rental_days int(10) unsigned DEFAULT NULL,
                 booking_status varchar(30) NOT NULL DEFAULT 'pending_approval',
                 currency varchar(10) NOT NULL,
                 rental_subtotal decimal(19,4) NOT NULL DEFAULT 0.0000,
@@ -90,6 +94,7 @@ class PT_ERM_Schema {
             "CREATE TABLE {$tables['booking_items']} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
                 booking_id bigint(20) unsigned NOT NULL,
+                woocommerce_order_item_id bigint(20) unsigned DEFAULT NULL,
                 product_id bigint(20) unsigned NOT NULL,
                 product_name varchar(255) NOT NULL,
                 product_sku varchar(100) DEFAULT NULL,
@@ -108,6 +113,7 @@ class PT_ERM_Schema {
                 created_at datetime NOT NULL,
                 PRIMARY KEY  (id),
                 KEY booking_id (booking_id),
+                UNIQUE KEY woocommerce_order_item_id (woocommerce_order_item_id),
                 KEY product_id (product_id),
                 KEY product_dates (product_id, rental_start_date, rental_end_date),
                 KEY item_status (item_status)

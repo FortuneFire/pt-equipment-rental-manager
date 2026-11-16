@@ -57,7 +57,7 @@ class PT_ERM_Application_Repository {
      * Decode application data after database retrieval.
      *
      * @param array|null $application Application database record.
-     * @return array|null
+     * @return array|null|WP_Error
      */
     private static function decode_application( $application ) {
 
@@ -198,6 +198,48 @@ class PT_ERM_Application_Repository {
             ),
             ARRAY_A
         );
+
+        return self::decode_application( $application );
+
+    }
+
+    /**
+     * Retrieve the newest submitted application belonging to a customer.
+     *
+     * @param int $customer_id Customer user ID.
+     * @return array|null|WP_Error
+     */
+    public static function get_latest_submitted_application( $customer_id ) {
+
+        global $wpdb;
+
+        $customer_id = absint( $customer_id );
+
+        if ( ! $customer_id ) {
+            return null;
+        }
+
+        $table = self::get_table_name();
+
+        $application = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT *
+                FROM {$table}
+                WHERE customer_id = %d
+                AND submitted_at IS NOT NULL
+                ORDER BY submitted_at DESC, id DESC
+                LIMIT 1",
+                $customer_id
+            ),
+            ARRAY_A
+        );
+
+        if ( ! empty( $wpdb->last_error ) ) {
+            return new WP_Error(
+                'application_lookup_failed',
+                __( 'The latest rental application could not be retrieved.', 'pt-equipment-rental-manager' )
+            );
+        }
 
         return self::decode_application( $application );
 
@@ -444,6 +486,67 @@ class PT_ERM_Application_Repository {
 
         $now = current_time( 'mysql' );
 
+        if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+            return false;
+        }
+
+        /*
+         * Lock the customer row so submissions are serialized even when
+         * the customer has no submitted application to lock yet.
+         */
+        $locked_customer_id = $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT ID
+                FROM {$wpdb->users}
+                WHERE ID = %d
+                FOR UPDATE",
+                $customer_id
+            )
+        );
+
+        if (
+            (int) $locked_customer_id !== $customer_id ||
+            ! empty( $wpdb->last_error )
+        ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        /*
+         * Lock the customer's most recent submitted record so parallel
+         * requests cannot submit multiple applications while one is pending.
+         */
+        $latest_submitted = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT id, application_status
+                FROM " . self::get_table_name() . "
+                WHERE customer_id = %d
+                AND submitted_at IS NOT NULL
+                ORDER BY submitted_at DESC, id DESC
+                LIMIT 1
+                FOR UPDATE",
+                $customer_id
+            ),
+            ARRAY_A
+        );
+
+        if ( ! empty( $wpdb->last_error ) ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        if (
+            is_array( $latest_submitted ) &&
+            in_array(
+                $latest_submitted['application_status'],
+                array( 'pending', 'approved', 'revoked' ),
+                true
+            )
+        ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
         $result = $wpdb->update(
             self::get_table_name(),
             array(
@@ -474,7 +577,17 @@ class PT_ERM_Application_Repository {
             )
         );
 
-        return 1 === (int) $result;
+        if ( 1 !== (int) $result ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        if ( false === $wpdb->query( 'COMMIT' ) ) {
+            $wpdb->query( 'ROLLBACK' );
+            return false;
+        }
+
+        return true;
 
     }
 
@@ -640,6 +753,7 @@ class PT_ERM_Application_Repository {
      * pending  -> approved
      * pending  -> declined
      * approved -> revoked
+     * revoked  -> approved (administrator restoration)
      *
      * The application update, customer status update and audit
      * event are performed within a database transaction.
@@ -665,9 +779,9 @@ class PT_ERM_Application_Repository {
         $admin_notes    = sanitize_textarea_field( $admin_notes );
 
         $transitions = array(
-            'approved' => 'pending',
-            'declined' => 'pending',
-            'revoked'  => 'approved',
+            'approved' => array( 'pending', 'revoked' ),
+            'declined' => array( 'pending' ),
+            'revoked'  => array( 'approved' ),
         );
 
         $event_types = array(
@@ -684,8 +798,6 @@ class PT_ERM_Application_Repository {
         ) {
             return false;
         }
-
-        $expected_status = $transitions[ $new_status ];
 
         $applications_table = self::get_table_name();
         $events_table       = self::get_events_table_name();
@@ -722,7 +834,9 @@ class PT_ERM_Application_Repository {
         /*
          * Confirm that the requested transition is valid.
          */
-        if ( $application['application_status'] !== $expected_status ) {
+        $expected_status = $application['application_status'];
+
+        if ( ! in_array( $expected_status, $transitions[ $new_status ], true ) ) {
             $wpdb->query( 'ROLLBACK' );
             return false;
         }
@@ -789,7 +903,12 @@ class PT_ERM_Application_Repository {
             array(
                 'entity_type'        => 'application',
                 'entity_id'          => $application_id,
-                'event_type'         => $event_types[ $new_status ],
+                'event_type'         => (
+                    'revoked' === $expected_status &&
+                    'approved' === $new_status
+                )
+                    ? 'application_approval_restored'
+                    : $event_types[ $new_status ],
                 'event_description'  => sprintf(
                     'Application status changed from %s to %s.',
                     $expected_status,

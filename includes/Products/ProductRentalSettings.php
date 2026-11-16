@@ -12,6 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class PT_ERM_Product_Rental_Settings {
 
     /**
+     * Prefix for per-user capacity validation notices.
+     */
+    const CAPACITY_SAVE_ERROR_TRANSIENT = 'pt_erm_capacity_save_error_';
+
+    /**
      * Register product settings and rental functionality.
      */
     public static function init() {
@@ -25,6 +30,11 @@ class PT_ERM_Product_Rental_Settings {
         add_action(
             'woocommerce_admin_process_product_object',
             array( __CLASS__, 'save_product_fields' )
+        );
+
+        add_action(
+            'admin_notices',
+            array( __CLASS__, 'render_capacity_save_error' )
         );
 
         // Customer-facing assets.
@@ -43,6 +53,13 @@ class PT_ERM_Product_Rental_Settings {
         add_filter(
             'woocommerce_get_price_html',
             array( __CLASS__, 'filter_product_price' ),
+            10,
+            2
+        );
+
+        add_filter(
+            'woocommerce_is_purchasable',
+            array( __CLASS__, 'filter_rental_product_purchasable' ),
             10,
             2
         );
@@ -125,6 +142,20 @@ class PT_ERM_Product_Rental_Settings {
             )
         );
 
+        woocommerce_wp_text_input(
+            array(
+                'id'                => PT_ERM_Rental_Availability::CAPACITY_META_KEY,
+                'label'             => __( 'Rental Stock Quantity', 'pt-equipment-rental-manager' ),
+                'description'       => __( 'Total number of units available for rental. Separate from WooCommerce stock. Configure this before accepting rental orders; zero means unavailable.', 'pt-equipment-rental-manager' ),
+                'type'              => 'number',
+                'desc_tip'          => true,
+                'custom_attributes' => array(
+                    'min'  => '0',
+                    'step' => '1',
+                ),
+            )
+        );
+
         echo '</div>';
 
     }
@@ -135,6 +166,19 @@ class PT_ERM_Product_Rental_Settings {
      * @param WC_Product $product WooCommerce product.
      */
     public static function save_product_fields( $product ) {
+
+        if (
+            ! $product instanceof WC_Product ||
+            ! current_user_can( 'edit_post', $product->get_id() ) ||
+            empty( $_POST['woocommerce_meta_nonce'] ) ||
+            ! is_scalar( $_POST['woocommerce_meta_nonce'] ) ||
+            ! wp_verify_nonce(
+                wp_unslash( $_POST['woocommerce_meta_nonce'] ),
+                'woocommerce_save_data'
+            )
+        ) {
+            return;
+        }
 
         $is_rentable = isset( $_POST['_pt_erm_is_rentable'] )
             ? 'yes'
@@ -160,6 +204,88 @@ class PT_ERM_Product_Rental_Settings {
             $daily_rate
         );
 
+        if ( array_key_exists( PT_ERM_Rental_Availability::CAPACITY_META_KEY, $_POST ) ) {
+            $capacity_value = $_POST[ PT_ERM_Rental_Availability::CAPACITY_META_KEY ];
+
+            if ( ! is_scalar( $capacity_value ) ) {
+                self::add_capacity_save_error();
+                return;
+            }
+
+            $capacity_value = trim( (string) wp_unslash( $capacity_value ) );
+
+            if ( '' === $capacity_value ) {
+                $product->delete_meta_data( PT_ERM_Rental_Availability::CAPACITY_META_KEY );
+            } elseif (
+                ! preg_match( '/^(0|[1-9][0-9]*)$/D', $capacity_value ) ||
+                (float) $capacity_value > 2147483647
+            ) {
+                self::add_capacity_save_error();
+                return;
+            } else {
+                $product->update_meta_data(
+                    PT_ERM_Rental_Availability::CAPACITY_META_KEY,
+                    (int) $capacity_value
+                );
+            }
+        }
+
+    }
+
+    /**
+     * Add an explicit WooCommerce product-save validation error.
+     *
+     * @return void
+     */
+    private static function add_capacity_save_error() {
+
+        set_transient(
+            self::CAPACITY_SAVE_ERROR_TRANSIENT . absint( get_current_user_id() ),
+            __( 'Rental Stock Quantity must be a whole number from 0 to 2147483647. The previous value was retained.', 'pt-equipment-rental-manager' ),
+            MINUTE_IN_SECONDS
+        );
+    }
+
+    /**
+     * Display and clear the capacity validation notice for the current user.
+     *
+     * @return void
+     */
+    public static function render_capacity_save_error() {
+
+        $transient_key = self::CAPACITY_SAVE_ERROR_TRANSIENT . absint( get_current_user_id() );
+        $message = get_transient( $transient_key );
+
+        if ( ! is_string( $message ) || '' === $message ) {
+            return;
+        }
+
+        delete_transient( $transient_key );
+        ?>
+        <div class="notice notice-error is-dismissible">
+            <p><?php echo esc_html( $message ); ?></p>
+        </div>
+        <?php
+    }
+
+    /**
+     * Render rental capacity information on the customer product form.
+     *
+     * @return void
+     */
+    private static function render_capacity_notice() {
+
+        $capacity = PT_ERM_Rental_Availability::get_capacity( get_the_ID() );
+
+        if ( null === $capacity ) {
+            echo '<p class="pt-erm-rental-availability-notice">';
+            esc_html_e( 'Rental availability cannot be confirmed until the administrator configures rental stock quantity.', 'pt-equipment-rental-manager' );
+            echo '</p>';
+        } elseif ( 0 === $capacity ) {
+            echo '<p class="pt-erm-rental-availability-notice">';
+            esc_html_e( 'This item is currently unavailable for rental.', 'pt-equipment-rental-manager' );
+            echo '</p>';
+        }
     }
 
     /**
@@ -192,6 +318,39 @@ class PT_ERM_Product_Rental_Settings {
             true
         );
 
+    }
+
+    /**
+     * Allow valid rental-enabled simple products to be purchased without a
+     * WooCommerce regular price.
+     *
+     * @param bool       $purchasable Whether WooCommerce considers the product purchasable.
+     * @param WC_Product $product     Product.
+     * @return bool
+     */
+    public static function filter_rental_product_purchasable( $purchasable, $product ) {
+
+        if (
+            ! $product instanceof WC_Product ||
+            ! $product->exists() ||
+            ! $product->is_visible() ||
+            ! $product->is_type( 'simple' ) ||
+            ! self::is_rentable( $product->get_id() )
+        ) {
+            return $purchasable;
+        }
+
+        $daily_rate = get_post_meta(
+            $product->get_id(),
+            '_pt_erm_daily_rate',
+            true
+        );
+
+        if ( is_numeric( $daily_rate ) && (float) $daily_rate > 0 ) {
+            return true;
+        }
+
+        return $purchasable;
     }
 
     /**
@@ -348,6 +507,14 @@ class PT_ERM_Product_Rental_Settings {
             <h3 class="pt-erm-rental-heading">
                 <?php esc_html_e( 'Book This Equipment', 'pt-equipment-rental-manager' ); ?>
             </h3>
+
+            <?php if ( class_exists( 'PT_ERM_Admin_Settings' ) && 'order' === PT_ERM_Admin_Settings::get_scheduling_mode() ) : ?>
+                <p class="pt-erm-order-scheduling-note">
+                    <?php esc_html_e( 'Order-level scheduling is active. Every rental item in your cart must use the same collection and return dates.', 'pt-equipment-rental-manager' ); ?>
+                </p>
+            <?php endif; ?>
+
+                <?php self::render_capacity_notice(); ?>
 
             <div class="pt-erm-rental-dates">
 

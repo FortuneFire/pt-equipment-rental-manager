@@ -1,0 +1,84 @@
+.pt-erm-rental-management {
+    clear: both;
+    margin: 20px 0;
+    padding: 18px 20px;
+    border: 1px solid #c3c4c7;
+    border-left: 4px solid #4b10bc;
+    background: #fff;
+}
+
+.pt-erm-rental-management h2 {
+    margin: 0 0 8px;
+    color: #24202f;
+    font-size: 16px;
+}
+
+.pt-erm-rental-management__description {
+    color: #50575e;
+}
+
+.pt-erm-rental-management__items ul {
+    margin: 8px 0 16px 20px;
+    list-style: disc;
+}
+
+.pt-erm-rental-management__items li {
+    margin-bottom: 6px;
+}
+
+.pt-erm-rental-management__items li span + span {
+    margin-left: 8px;
+    color: #50575e;
+}
+
+.pt-erm-rental-management__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #dcdcde;
+}
+
+.pt-erm-rental-management__form .button {
+    margin: 0;
+}
+
+.pt-erm-rental-status-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    background: #f0edf5;
+    color: #3c3152;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.pt-erm-rental-status--in_progress {
+    background: #e5f4ed;
+    color: #12643d;
+}
+
+.pt-erm-rental-status--confirmed {
+    background: #e8f0fb;
+    color: #1d4e89;
+}
+
+.pt-erm-rental-status--awaiting_deposit,
+.pt-erm-rental-status--pending_approval {
+    background: #fff4d6;
+    color: #765300;
+}
+
+.pt-erm-rental-status--completed {
+    background: #e9e9ee;
+    color: #3e3d4a;
+}
+
+.pt-erm-rental-status--cancelled,
+.pt-erm-rental-status--rejected,
+.pt-erm-rental-status--expired {
+    background: #fce8e8;
+    color: #8a2525;
+}

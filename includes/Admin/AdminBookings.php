@@ -169,7 +169,7 @@ class PT_ERM_Admin_Bookings {
                                 <?php echo esc_html( $booking['customer_name'] ? $booking['customer_name'] : __( 'Customer account unavailable', 'pt-equipment-rental-manager' ) ); ?>
                                 <?php if ( ! empty( $booking['customer_email'] ) ) : ?><br><a href="mailto:<?php echo esc_attr( $booking['customer_email'] ); ?>"><?php echo esc_html( $booking['customer_email'] ); ?></a><?php endif; ?>
                             </dd>
-                            <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                            <?php if ( current_user_can( 'pt_erm_view_applications' ) ) : ?>
                                 <dt><?php esc_html_e( 'Application', 'pt-equipment-rental-manager' ); ?></dt>
                                 <dd>
                                     <?php if ( ! empty( $booking['application_id'] ) ) : ?>
@@ -326,7 +326,7 @@ class PT_ERM_Admin_Bookings {
      */
     public static function update_item_state() {
 
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! current_user_can( 'pt_erm_manage_rental_operations' ) ) {
             wp_die( esc_html__( 'You are not allowed to manage rental items.', 'pt-equipment-rental-manager' ), '', array( 'response' => 403 ) );
         }
 
@@ -675,13 +675,13 @@ class PT_ERM_Admin_Bookings {
     }
 
     /**
-     * Require booking management capability.
+     * Require booking viewing capability.
      *
      * @return void
      */
     private static function require_capability() {
 
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! current_user_can( 'pt_erm_view_bookings' ) ) {
             wp_die( esc_html__( 'You do not have permission to manage rental bookings.', 'pt-equipment-rental-manager' ), '', array( 'response' => 403 ) );
         }
     }

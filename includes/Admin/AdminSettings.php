@@ -26,15 +26,15 @@ class PT_ERM_Admin_Settings {
     }
 
     /**
-     * Use the same WooCommerce management capability as the settings page.
+     * Use the rental settings capability for the settings page.
      *
      * @param string $capability Default capability.
      * @return string
      */
     public static function get_settings_capability( $capability ) {
 
-        return current_user_can( 'manage_woocommerce' )
-            ? 'manage_woocommerce'
+        return current_user_can( 'pt_erm_manage_settings' )
+            ? 'pt_erm_manage_settings'
             : $capability;
     }
 
@@ -97,7 +97,7 @@ class PT_ERM_Admin_Settings {
      */
     public static function render() {
 
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! current_user_can( 'pt_erm_manage_settings' ) ) {
             wp_die( esc_html__( 'You do not have permission to manage rental settings.', 'pt-equipment-rental-manager' ), '', array( 'response' => 403 ) );
         }
 
@@ -135,7 +135,7 @@ class PT_ERM_Admin_Settings {
                 <section class="pt-erm-admin__panel pt-erm-admin__settings-section">
                     <h2><?php esc_html_e( 'Customer Applications', 'pt-equipment-rental-manager' ); ?></h2>
                     <p><?php esc_html_e( 'Applications are reviewed in the Applications section. Checkout eligibility follows the latest submitted application and its recorded status.', 'pt-equipment-rental-manager' ); ?></p>
-                    <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                    <?php if ( current_user_can( 'pt_erm_view_applications' ) ) : ?>
                         <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . PT_ERM_Admin_Menu::PAGE_SLUG ) ); ?>"><?php esc_html_e( 'Open applications', 'pt-equipment-rental-manager' ); ?></a>
                     <?php endif; ?>
                 </section>

@@ -22,7 +22,20 @@ class PT_ERM_Customer_Access {
     const META_EMAIL_CONFIRMED = '_pt_erm_email_access_confirmed';
 
     /**
+     * Internal rental staff roles.
+     *
+     * @var array
+     */
+    const STAFF_ROLES = array(
+        'pt_erm_rental_manager',
+        'pt_erm_rental_staff',
+        'pt_erm_rental_viewer',
+    );
+
+    /**
      * Register hooks.
+     *
+     * @return void
      */
     public static function init() {
 
@@ -55,12 +68,60 @@ class PT_ERM_Customer_Access {
             array( __CLASS__, 'handle_password_setup' )
         );
 
+        /**
+         * Prevent WooCommerce from redirecting PT ERM staff out of wp-admin.
+         *
+         * WooCommerce's wc_prevent_admin_access() fires on admin_init and
+         * sends users without edit_posts / manage_woocommerce /
+         * view_woocommerce_reports to My Account. PT ERM roles hold none
+         * of those, so without this filter they are bounced out of
+         * wp-admin before the Rental Management menu can render.
+         *
+         * Scoped to the three PT ERM role slugs. All other users —
+         * customers, subscribers, shop managers, administrators —
+         * retain WooCommerce's default behaviour.
+         */
+        add_filter(
+            'woocommerce_prevent_admin_access',
+            array( __CLASS__, 'allow_staff_admin_access' )
+        );
+
         add_filter(
             'woocommerce_login_redirect',
             array( __CLASS__, 'filter_login_redirect' ),
             20,
             2
         );
+
+        // Also handle logins through the standard WordPress login screen.
+        add_filter(
+            'login_redirect',
+            array( __CLASS__, 'filter_wordpress_login_redirect' ),
+            20,
+            3
+        );
+
+    }
+
+    /**
+     * Allow PT ERM staff to remain inside wp-admin.
+     *
+     * @param bool $prevent Whether WooCommerce should block admin access.
+     * @return bool
+     */
+    public static function allow_staff_admin_access( $prevent ) {
+
+        if ( ! is_user_logged_in() ) {
+            return $prevent;
+        }
+
+        $user = wp_get_current_user();
+
+        if ( self::is_rental_staff( $user ) ) {
+            return false;
+        }
+
+        return $prevent;
 
     }
 
@@ -74,13 +135,17 @@ class PT_ERM_Customer_Access {
         $value = '';
 
         if ( isset( $_POST['pt_erm_apply'] ) ) {
+
             $value = sanitize_text_field(
                 wp_unslash( $_POST['pt_erm_apply'] )
             );
+
         } elseif ( isset( $_GET['pt_erm_apply'] ) ) {
+
             $value = sanitize_text_field(
                 wp_unslash( $_GET['pt_erm_apply'] )
             );
+
         }
 
         return '1' === $value;
@@ -113,6 +178,38 @@ class PT_ERM_Customer_Access {
         return (bool) wp_verify_nonce(
             $nonce,
             'pt_erm_application_registration'
+        );
+
+    }
+
+    /**
+     * Determine whether a user has an internal rental staff role.
+     *
+     * @param WP_User $user User object.
+     * @return bool
+     */
+    private static function is_rental_staff( $user ) {
+
+        if ( ! $user instanceof WP_User ) {
+            return false;
+        }
+
+        return (bool) array_intersect(
+            self::STAFF_ROLES,
+            (array) $user->roles
+        );
+
+    }
+
+    /**
+     * Get the Rental Management dashboard URL.
+     *
+     * @return string
+     */
+    private static function get_staff_dashboard_url() {
+
+        return admin_url(
+            'admin.php?page=pt-erm-dashboard'
         );
 
     }
@@ -244,7 +341,7 @@ class PT_ERM_Customer_Access {
     }
 
     /**
-     * Return rental applicants to the application after login.
+     * Handle the WooCommerce login redirect.
      *
      * @param string  $redirect Redirect URL.
      * @param WP_User $user     Logged-in user.
@@ -254,6 +351,11 @@ class PT_ERM_Customer_Access {
 
         if ( ! $user instanceof WP_User ) {
             return $redirect;
+        }
+
+        // Internal rental staff go to Rental Management.
+        if ( self::is_rental_staff( $user ) ) {
+            return self::get_staff_dashboard_url();
         }
 
         // Existing customer coming from the application page.
@@ -287,6 +389,32 @@ class PT_ERM_Customer_Access {
         );
 
         return self::get_application_url();
+
+    }
+
+    /**
+     * Handle the standard WordPress login redirect.
+     *
+     * @param string           $redirect_to           Requested redirect.
+     * @param string           $requested_redirect_to Original redirect.
+     * @param WP_User|WP_Error $user                 Login result.
+     * @return string
+     */
+    public static function filter_wordpress_login_redirect(
+        $redirect_to,
+        $requested_redirect_to,
+        $user
+    ) {
+
+        if ( ! $user instanceof WP_User ) {
+            return $redirect_to;
+        }
+
+        if ( self::is_rental_staff( $user ) ) {
+            return self::get_staff_dashboard_url();
+        }
+
+        return $redirect_to;
 
     }
 

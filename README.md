@@ -1,93 +1,256 @@
 # PT Equipment Rental Manager
 
-PronouncedTech's WordPress plugin for managing equipment rentals alongside WooCommerce.
+**PT Equipment Rental Manager** is a PronouncedTech WordPress plugin that extends WooCommerce with equipment rental scheduling, availability management, customer applications, booking operations and rental reporting.
 
-The plugin uses WooCommerce for products, customer accounts, carts, orders and payments. PT Equipment Rental Manager adds rental schedules, capacity-based availability, customer rental applications, booking operations and rental reports. It does not replace WooCommerce stock or order/payment status.
+The plugin integrates with WooCommerce for products, customer accounts, carts, orders and payments, while introducing the rental-specific workflows required to manage equipment bookings, customer eligibility, collections, returns and equipment availability.
 
-The plugin header version is **0.1.0**. This documentation describes the current repository source; it does not assert that a new release has been published.
+PT Equipment Rental Manager is designed for equipment rental businesses that need to manage their rental operations within their existing WordPress and WooCommerce environment.
+
+> **Development status:** Version 0.1.0. This documentation describes the current repository source and implemented functionality. It does not imply that a new release has been published or that all features have been independently tested in a live environment.
 
 ## Features
 
-### Rental products and scheduling
+### Equipment and rental scheduling
 
-- Configure a WooCommerce **simple product** as rentable, with a daily rental rate and rental capacity. Rental capacity is separate from WooCommerce stock.
-- Choose one global scheduling mode in **Rental Management > Settings**:
-  - **Item-level** (the current default): each rental product has its own collection date, return date and duration.
-  - **Order-level**: rental products in a cart share one collection date, return date and duration.
-- In item-level mode, dates are selected on each product page. In order-level mode, dates are selected once in the cart.
-- Rental totals use the daily rate, quantity and rental duration. Server-side checks validate schedules and capacity; browser-side behavior is not the authority.
-- Set a 0-30 day turnaround buffer and manage quantity-based unavailable periods for maintenance, damage, internal reservations or other reasons.
-- Review capacity, booked quantities and unavailable periods in the Rental Availability screen under WooCommerce.
+- **Rental product configuration:** Configure supported WooCommerce simple products for rental, with a daily rental rate and rental capacity managed independently of WooCommerce stock.
+- **Flexible scheduling:** Choose between two globally configured rental scheduling modes.
+  - **Product-level scheduling:** Customers select collection and return dates for each rental product individually.
+  - **Order-level scheduling:** All rental products within an order share one collection date, return date and rental duration.
+- **Rental pricing:** Rental totals are calculated using the daily rate, rental quantity and rental duration.
+- **Availability validation:** Server-side validation checks rental schedules and capacity. Browser-side functionality is not the authority for booking validation.
+- **Turnaround buffers:** Configure a buffer period of 0–30 days between rentals to accommodate preparation, cleaning, inspection or other operational requirements.
+- **Unavailable periods:** Block specific quantities of equipment for maintenance, damage, internal use or other reasons.
+- **Availability overview:** Review rental capacity, booked quantities and unavailable periods through the Rental Availability interface under WooCommerce.
 
-The availability calendar is informational, not a reservation or checkout hold. Capacity is checked again during checkout. Switching the global scheduling mode does not rewrite existing booking records: each booking stores its scheduling mode, and its schedule and prices are saved as booking snapshots.
+The scheduling mode is configured under **Rental Management > Settings**.
 
-### Applications and customer accounts
+In product-level scheduling mode, rental dates are selected on individual product pages. In order-level scheduling mode, rental dates are selected once in the cart and apply to all rental products in the order.
 
-- Customers can save an application draft, submit it for review and view the status and submitted details of their latest submitted application through the WooCommerce My Account area.
-- Administrators review applications through **Rental Management > Applications**. Application states include draft, pending, approved, declined and revoked; review changes are recorded in the activity history.
-- The latest submitted application is used for rental checkout eligibility. The source includes application checks in the classic WooCommerce checkout flow; live checkout behavior has not been verified as part of this documentation update.
-- The `[pt_erm_application_form]` shortcode can render the form on a WordPress page. The customer account also includes a Rental Account Application endpoint.
-- Application management and private application-document downloads require `manage_options`. Other rental operations generally use `manage_woocommerce`.
+The availability calendar is informational and does not reserve equipment or create a checkout hold. Rental capacity is validated again during checkout.
 
-Supporting files are stored under `wp-content/pt-erm-private`, outside the Media Library. The My Account **Documents** endpoint lists the customer's own application files alongside WooCommerce product downloads. Customer download requests are authenticated, nonce-protected and scoped to the current user's application records. The plugin creates an Apache `.htaccess` restriction; sites using Nginx need an equivalent server-level rule to deny direct access. Admin document downloads remain restricted to authorized administrators.
+Existing bookings retain their stored scheduling mode, rental schedule and pricing snapshots. Changing the global scheduling mode does not rewrite existing booking records.
+
+### Customer applications and account management
+
+PT Equipment Rental Manager includes a rental customer application workflow to help businesses manage customer eligibility before allowing equipment rentals.
+
+- **Application submission:** Customers can save application drafts and submit applications for review.
+- **Application management:** Administrators can review, approve, decline or revoke applications.
+- **Application statuses:** Draft, pending, approved, declined and revoked.
+- **Application history:** Review changes are recorded in the application activity history.
+- **Customer account integration:** Customers can access their latest submitted application and relevant application details through WooCommerce My Account.
+- **Standalone application form:** The `[pt_erm_application_form]` shortcode can be used to display the application form on a WordPress page.
+
+The customer account includes a Rental Account Application endpoint.
+
+The latest submitted application is used for rental checkout eligibility. The source includes application eligibility checks in the classic WooCommerce checkout flow; live checkout enforcement has not been independently verified as part of this documentation update.
+
+Application management and private application-document downloads require the `manage_options` capability. Other rental operations generally use `manage_woocommerce`.
+
+#### Private application documents
+
+Supporting application documents are stored in a private directory:
+
+`wp-content/pt-erm-private`
+
+Files are stored outside the WordPress Media Library and are accessed through protected download mechanisms.
+
+The WooCommerce My Account **Documents** endpoint lists the customer's own application files alongside WooCommerce product downloads.
+
+Customer document download requests are authenticated, nonce-protected and restricted to the requesting user's application records. Administrative document downloads are restricted to authorized administrators.
+
+The plugin creates an Apache `.htaccess` restriction for the private directory. Sites running Nginx must implement an equivalent server-level rule to prevent direct access to stored documents.
 
 ### Bookings and rental operations
 
-- A rental booking is linked to a WooCommerce order and contains one or more rental items.
-- Staff can move rental items through the supported fulfilment, collection and return states. Item state changes are recorded in the event history. Overdue status is derived from an outstanding rental item and its scheduled return date.
-- Rental operational states do not automatically change WooCommerce order, payment or refund status. WooCommerce remains responsible for those commercial records.
-- The plugin declares compatibility with WooCommerce High-Performance Order Storage (HPOS) and accesses order data through WooCommerce APIs.
+Successful rental orders are associated with rental booking records containing one or more rental booking items.
 
-### Admin pages and reports
+The booking management interface supports rental fulfilment and operational tracking, including:
 
-The Rental Management menu contains **Dashboard**, **Applications**, **Bookings**, **Reports** and **Settings**. **Rental Availability** is registered under WooCommerce. Products and their rental settings remain WooCommerce products.
+- Reviewing booking details, equipment, quantities and rental schedules.
+- Managing rental item operational statuses.
+- Preparing equipment for collection.
+- Recording equipment collections.
+- Recording equipment returns.
+- Reviewing booking and item activity history.
+- Identifying overdue rentals.
 
-The dashboard summarizes bookings, active rentals, upcoming collections and returns, overdue items, and (for users who can manage applications) pending applications.
+Rental item operational statuses include the supported fulfilment, collection, rental and return states.
 
-Reports include booking and rental-charge summaries, amounts recorded as paid, active and upcoming rental counts, equipment booking quantities and booked unit-days, and customer booking summaries. These are booking-record snapshots, not a reconciliation of WooCommerce payments, refunds or revenue. The plugin does not retain historical capacity snapshots, so it cannot produce a reliable historical utilization percentage.
+Overdue status is derived from an outstanding rental item and its scheduled return date.
 
-## Installation and initial setup
+Rental operational statuses are independent of WooCommerce order, payment and refund statuses. The plugin does not automatically change WooCommerce commercial records when rental items progress through their operational lifecycle.
 
-1. Install WordPress and activate WooCommerce. WooCommerce is required for rental products, cart and checkout integration, orders, and the customer account area. The plugin does not declare a minimum WooCommerce version.
-2. Install this plugin in the WordPress plugins directory and activate **PT Equipment Rental Manager**. Activation installs or updates the plugin's custom database tables.
-3. In WooCommerce Products, configure supported simple products as rentable and set a daily rate and rental capacity.
-4. Open **Rental Management > Settings** and select the business scheduling mode. Optionally set the availability buffer.
-5. Configure the WooCommerce My Account page. Customers can use its Rental Account Application endpoint. To provide a standalone application page, create a page with the `[pt_erm_application_form]` shortcode; the dashboard setup checklist looks for the `rental-application` page slug.
-6. If the site uses Nginx, configure the web server to deny direct requests to `wp-content/pt-erm-private`. Do not rely on Apache `.htaccess` rules on Nginx.
+PT Equipment Rental Manager declares compatibility with WooCommerce High-Performance Order Storage (HPOS) and accesses WooCommerce order data through WooCommerce APIs.
 
-## Data and compatibility
+### Rental Management dashboard
 
-The plugin creates six prefixed custom tables:
+The plugin introduces a dedicated **Rental Management** administration area for managing rental operations.
+
+The management menu includes:
+
+| Section | Purpose |
+|---|---|
+| **Dashboard** | Operational overview of bookings, rentals, collections, returns, overdue items and pending applications where permitted. |
+| **Applications** | Review and manage customer rental applications, statuses and supporting documents. |
+| **Bookings** | Manage rental booking records, equipment fulfilment, collections, returns and operational activity. |
+| **Reports** | Review rental booking activity, rental charges, equipment booking summaries and customer booking information. |
+| **Settings** | Configure rental scheduling mode and availability buffer settings. |
+
+**Rental Availability** is registered separately under WooCommerce.
+
+Rental products and their rental configuration remain managed through WooCommerce product management.
+
+### Rental reporting
+
+The plugin provides rental reporting capabilities designed to help businesses review their booking activity and equipment rental operations.
+
+Available reporting includes:
+
+- Booking and rental-charge summaries.
+- Amounts recorded as paid.
+- Active and upcoming rental counts.
+- Equipment booking quantities.
+- Booked unit-days.
+- Customer booking summaries.
+
+Reports are based on rental booking records and stored snapshots. They are not a reconciliation of WooCommerce payments, refunds or actual revenue.
+
+Historical equipment capacity is not retained, so the plugin cannot currently calculate reliable historical equipment utilization percentages.
+
+### Staff roles and permissions
+
+PT Equipment Rental Manager introduces dedicated rental management roles to help businesses delegate operational responsibilities without granting all staff WordPress administrator access.
+
+| Role | Access |
+|---|---|
+| **Rental Manager** | Rental management functionality, including operational management, application review, settings, equipment configuration and reporting, subject to the plugin's permission structure. |
+| **Rental Staff** | Day-to-day rental operations, including booking-related activities and equipment viewing, without access to restricted management areas. |
+| **Rental Viewer** | Read-only access to permitted rental management information. |
+
+WordPress administrators retain full access to the plugin's functionality.
+
+The plugin uses WordPress capabilities to restrict access to rental management functionality.
+
+## Installation and setup
+
+### Requirements
+
+- WordPress 6.0 or later.
+- PHP 8.0 or later.
+- WooCommerce installed and active.
+
+WooCommerce is required for product management, cart and checkout integration, orders and customer account functionality.
+
+The plugin does not currently declare a minimum WooCommerce version.
+
+### Installation
+
+1. Install WordPress and activate WooCommerce.
+2. Install PT Equipment Rental Manager in the WordPress plugins directory.
+3. Activate **PT Equipment Rental Manager** through the WordPress Plugins screen.
+4. Activation installs or updates the plugin's custom database tables.
+5. Configure supported WooCommerce simple products for rental.
+6. Set the daily rental rate and rental capacity for each rentable product.
+7. Open **Rental Management > Settings** and choose the scheduling mode.
+8. Configure the optional availability buffer.
+9. Configure the WooCommerce My Account page to provide customer access to the Rental Account Application endpoint.
+
+### Standalone application page
+
+To display the rental application form on a standalone WordPress page:
+
+1. Create a new WordPress page.
+2. Add the shortcode:
+
+   ```text
+   [pt_erm_application_form]
+   ```
+
+3. Publish the page.
+
+The dashboard setup checklist looks for a page with the `rental-application` slug.
+
+### Private document storage configuration
+
+The plugin stores supporting documents in `wp-content/pt-erm-private`.
+
+Apache installations use the plugin's `.htaccess` restriction. Nginx installations must configure an equivalent server-level restriction to deny direct access to the private directory.
+
+Do not rely on `.htaccess` rules when running Nginx.
+
+## Data architecture
+
+PT Equipment Rental Manager maintains rental-specific data in six custom database tables.
 
 | Table | Purpose |
-| --- | --- |
-| `pt_erm_bookings` | Rental booking records linked to WooCommerce orders |
-| `pt_erm_booking_items` | Product, schedule, quantity, price and operational state snapshots |
-| `pt_erm_booking_addons` | Rental item add-ons |
-| `pt_erm_availability_overrides` | Product capacity unavailable periods |
-| `pt_erm_applications` | Customer application records |
-| `pt_erm_booking_events` | Booking, item and application activity history |
+|---|---|
+| `pt_erm_bookings` | Rental booking records linked to WooCommerce orders. |
+| `pt_erm_booking_items` | Rental product, schedule, quantity, price and operational state snapshots. |
+| `pt_erm_booking_addons` | Rental item add-ons. |
+| `pt_erm_availability_overrides` | Product-specific unavailable periods and capacity blocks. |
+| `pt_erm_applications` | Customer rental application records. |
+| `pt_erm_booking_events` | Booking, item and application activity history. |
 
-The installed schema version is **1.1.2**. Tables are created or updated on activation, and versioned migrations run during plugin initialization. See the implementation in `includes/Database/` for the current schema and migration behavior.
+The installed schema version is **1.1.2**.
 
-The plugin readme metadata lists WordPress 6.0 and PHP 8.0 as minimum requirements, and lists WordPress 6.9 as tested up to. The latter is existing metadata, not a result of a test run performed for this documentation. HPOS compatibility is declared in the plugin bootstrap; this documentation does not claim a live HPOS integration test.
+Database tables are created or updated through the plugin's versioned migration system. Migrations are managed during plugin initialization, with activation also triggering installation or updating of the custom tables.
 
-## Current limitations and verification
+For the current database schema and migration implementation, see `includes/Database/`.
 
-- Rental booking is currently supported for simple products only; product variations are not supported by the rental form.
-- Returns are recorded for whole booking items. Partial unit returns and equipment condition reports are not supported by the current data model.
-- The availability calendar does not hold inventory while a customer shops. Availability is rechecked at checkout.
-- Historical capacity is not stored, so historical utilization percentages are unavailable.
-- Classic WooCommerce checkout hooks are implemented for rental eligibility and schedule validation. Checkout Blocks/Store API behavior has not been established.
-- The repository does not contain an automated PHP or WooCommerce integration test suite. Code inspection is not evidence that private-file access, two-customer isolation, review transitions, live checkout enforcement, or booking persistence has passed runtime testing. The customer dashboard was previously reported as manually confirmed; no repeatable test artifact for that check is stored in this repository.
+## Compatibility
 
-### Prioritized follow-up
+The plugin readme metadata specifies:
 
-1. On staging, verify that two customer accounts cannot access each other's applications or bookings; test authorized document downloads and direct-file denial on the deployed web server.
-2. Exercise application state transitions and both scheduling modes through real WooCommerce checkout, including unavailable capacity, mode changes, and persisted order and booking records.
-3. Decide whether the rental workflow needs partial-unit returns or equipment condition records before extending the data model.
-4. If utilization reporting is required, add and validate historical capacity snapshots before presenting utilization percentages.
+| Requirement | Version |
+|---|---|
+| Minimum WordPress | 6.0 |
+| Minimum PHP | 8.0 |
+| Tested up to WordPress | 6.9 |
+| WooCommerce | Required, minimum version not declared |
+| HPOS | Compatibility declared |
 
-## WordPress.org readme
+The listed WordPress tested-up-to version is existing plugin metadata, not the result of a test run performed for this documentation update.
 
-See [`readme.txt`](readme.txt) for the concise WordPress plugin readme, requirements and existing changelog.
+HPOS compatibility is declared in the plugin bootstrap. This documentation does not claim a live HPOS integration test.
+
+## Current limitations
+
+- **Product support:** Rental booking currently supports WooCommerce simple products only. Product variations are not supported by the rental form.
+- **Returns:** Returns are recorded for whole booking items. Partial unit returns are not supported.
+- **Equipment condition reporting:** Equipment condition reports are not currently supported by the existing data model.
+- **Availability holds:** The availability calendar does not reserve inventory while customers browse or shop.
+- **Checkout validation:** Availability is rechecked at checkout.
+- **Historical utilization:** Historical capacity snapshots are not stored, so reliable historical utilization percentages cannot be calculated.
+- **Checkout Blocks:** Classic WooCommerce checkout hooks are implemented for rental eligibility and schedule validation. Checkout Blocks and Store API behavior have not been established.
+- **Automated testing:** The repository does not contain an automated PHP or WooCommerce integration test suite.
+
+Code inspection alone does not establish that private-file access, customer isolation, application review transitions, live checkout enforcement or booking persistence have passed runtime testing.
+
+The customer dashboard was previously reported as manually confirmed, but no repeatable test artifact for that verification is stored in this repository.
+
+## Verification priorities
+
+The following areas require further staging verification:
+
+1. **Customer isolation:** Confirm that separate customer accounts cannot access one another's applications, bookings or supporting documents.
+2. **Document security:** Verify authorized document downloads, authentication and direct-file denial on the deployed web server.
+3. **Application workflow:** Exercise application submission, draft handling, approval, decline and revocation.
+4. **Rental checkout:** Test both scheduling modes through real WooCommerce checkout, including unavailable capacity and application eligibility.
+5. **Booking persistence:** Verify that checkout produces correctly persisted WooCommerce orders and linked rental booking records.
+6. **Scheduling mode changes:** Confirm the behavior of new bookings when the global scheduling mode changes, without affecting existing booking snapshots.
+7. **Rental operations:** Verify collection, fulfilment, return and overdue handling.
+8. **Future data model decisions:** Assess whether partial-unit returns or equipment condition records are required before extending the schema.
+9. **Utilization reporting:** If utilization reporting is required, introduce and validate historical capacity snapshots before calculating or displaying utilization percentages.
+
+## WordPress plugin readme
+
+The [`readme.txt`](readme.txt) file contains the concise WordPress plugin readme, plugin metadata, requirements and existing changelog.
+
+[View readme.txt on GitHub](https://github.com/FortuneFire/pt-equipment-rental-manager/blob/main/readme.txt)
+
+---
+
+**Developed by PronouncedTech**
+
+PT Equipment Rental Manager is developed as a reusable WooCommerce rental-management extension for equipment rental businesses.

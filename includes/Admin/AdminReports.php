@@ -18,7 +18,7 @@ class PT_ERM_Admin_Reports {
      */
     public static function render() {
 
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! current_user_can( 'pt_erm_view_reports' ) ) {
             wp_die( esc_html__( 'You do not have permission to view rental reports.', 'pt-equipment-rental-manager' ), '', array( 'response' => 403 ) );
         }
 

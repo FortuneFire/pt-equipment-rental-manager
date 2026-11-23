@@ -19,7 +19,7 @@ class PT_ERM_Application_Details {
      */
     public static function render( $application_id ) {
 
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! current_user_can( 'pt_erm_view_applications' ) ) {
             wp_die(
                 esc_html__( 'You do not have permission to view this application.', 'pt-equipment-rental-manager' ),
                 '',
@@ -156,7 +156,13 @@ class PT_ERM_Application_Details {
 
             <section class="pt-erm-admin__card" aria-labelledby="pt-erm-review-heading">
                 <h2 id="pt-erm-review-heading"><?php esc_html_e( 'Review application', 'pt-equipment-rental-manager' ); ?></h2>
-                <?php self::render_review_form( $application, $status ); ?>
+                <?php
+                if ( current_user_can( 'pt_erm_approve_applications' ) ) {
+                    self::render_review_form( $application, $status );
+                } else {
+                    echo '<p>' . esc_html__( 'You do not have permission to review applications.', 'pt-equipment-rental-manager' ) . '</p>';
+                }
+                ?>
             </section>
 
             <section class="pt-erm-admin__card" aria-labelledby="pt-erm-history-heading">
@@ -246,15 +252,20 @@ class PT_ERM_Application_Details {
     /**
      * Render authenticated document download links.
      *
+     * Downloads require the application-management capability. Users who
+     * can view the application but not manage it (for example the Rental
+     * Viewer role) see the document list without a download link.
+     *
      * @param array $application Application record.
      * @param array $data Application data.
      * @return void
      */
     private static function render_documents( $application, $data ) {
 
-        $documents = isset( $data['documents'] ) && is_array( $data['documents'] )
+        $documents    = isset( $data['documents'] ) && is_array( $data['documents'] )
             ? $data['documents']
             : array();
+        $can_download = current_user_can( 'pt_erm_manage_applications' );
 
         echo '<ul class="pt-erm-admin__documents">';
 
@@ -278,7 +289,11 @@ class PT_ERM_Application_Details {
             ?>
             <li>
                 <strong><?php echo esc_html( $label ); ?>:</strong>
-                <?php if ( $document_available ) : ?>
+                <?php if ( ! $document_available ) : ?>
+                    <span class="description"><?php esc_html_e( 'Not provided', 'pt-equipment-rental-manager' ); ?></span>
+                <?php elseif ( ! $can_download ) : ?>
+                    <span class="description"><?php esc_html_e( 'Download restricted', 'pt-equipment-rental-manager' ); ?></span>
+                <?php else : ?>
                     <?php
                     $download_url = add_query_arg(
                         array(
@@ -299,10 +314,6 @@ class PT_ERM_Application_Details {
                     <a href="<?php echo esc_url( $download_url ); ?>">
                         <?php echo esc_html( $document_name ); ?>
                     </a>
-                <?php elseif ( ! empty( $document['path'] ) ) : ?>
-                    <span class="description"><?php esc_html_e( 'Unavailable', 'pt-equipment-rental-manager' ); ?></span>
-                <?php else : ?>
-                    <span class="description"><?php esc_html_e( 'Not provided', 'pt-equipment-rental-manager' ); ?></span>
                 <?php endif; ?>
             </li>
             <?php
@@ -313,6 +324,9 @@ class PT_ERM_Application_Details {
 
     /**
      * Render valid status actions only.
+     *
+     * Callers must check `pt_erm_approve_applications` before rendering this
+     * form; the action handler re-checks it server-side.
      *
      * @param array  $application Application record.
      * @param string $status Current application status.

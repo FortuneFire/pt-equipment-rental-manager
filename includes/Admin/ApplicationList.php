@@ -18,7 +18,7 @@ class PT_ERM_Application_List {
      */
     public static function render() {
 
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! current_user_can( 'pt_erm_view_applications' ) ) {
             wp_die(
                 esc_html__(
                     'You do not have permission to view rental applications.',
@@ -98,13 +98,23 @@ class PT_ERM_Application_List {
             )
         );
 
-        $pending = PT_ERM_Application_Repository::get_applications(
-            array(
-                'status'   => 'pending',
+        $summary_counts = array();
+
+        foreach ( array( 'all', 'pending', 'approved', 'draft' ) as $summary_status ) {
+            $query_args = array(
                 'page'     => 1,
                 'per_page' => 1,
-            )
-        );
+            );
+
+            if ( 'all' !== $summary_status ) {
+                $query_args['status'] = $summary_status;
+            }
+
+            $summary_result = PT_ERM_Application_Repository::get_applications( $query_args );
+            $summary_counts[ $summary_status ] = is_wp_error( $summary_result )
+                ? null
+                : (int) $summary_result['total'];
+        }
 
         $base_url = add_query_arg(
             'page',
@@ -113,98 +123,101 @@ class PT_ERM_Application_List {
         );
         ?>
 
-        <div class="wrap pt-erm-admin">
-            <h1><?php esc_html_e( 'Rental Applications', 'pt-equipment-rental-manager' ); ?></h1>
+        <div class="wrap pt-erm-admin pt-erm-applications">
+            <div class="pt-erm-applications__header">
+                <div>
+                    <h1><?php esc_html_e( 'Rental Applications', 'pt-equipment-rental-manager' ); ?></h1>
+                    <p><?php esc_html_e( 'Review customer applications and manage rental eligibility.', 'pt-equipment-rental-manager' ); ?></p>
+                </div>
+            </div>
 
             <?php self::render_notice(); ?>
 
-            <?php if ( is_wp_error( $pending ) ) : ?>
-                <div class="notice notice-error inline"><p><?php echo esc_html( $pending->get_error_message() ); ?></p></div>
-            <?php elseif ( ! empty( $pending['total'] ) ) : ?>
-                <div class="notice notice-info pt-erm-admin__pending">
-                    <p>
-                        <?php
-                        printf(
-                            esc_html(
-                                _n(
-                                    '%s application is awaiting review.',
-                                    '%s applications are awaiting review.',
-                                    (int) $pending['total'],
-                                    'pt-equipment-rental-manager'
-                                )
-                            ),
-                            esc_html( number_format_i18n( (int) $pending['total'] ) )
-                        );
-                        ?>
-                        <a href="<?php echo esc_url( add_query_arg( 'status', 'pending', $base_url ) ); ?>">
-                            <?php esc_html_e( 'Review pending applications', 'pt-equipment-rental-manager' ); ?>
-                        </a>
-                    </p>
-                </div>
-            <?php endif; ?>
-
-            <form method="get" class="pt-erm-admin__filters">
-                <input type="hidden" name="page" value="<?php echo esc_attr( PT_ERM_Admin_Menu::PAGE_SLUG ); ?>">
-                <label class="screen-reader-text" for="pt-erm-application-search">
-                    <?php esc_html_e( 'Search applications', 'pt-equipment-rental-manager' ); ?>
-                </label>
-                <input
-                    type="search"
-                    id="pt-erm-application-search"
-                    name="s"
-                    value="<?php echo esc_attr( $search ); ?>"
-                    placeholder="<?php esc_attr_e( 'Name, email, or business', 'pt-equipment-rental-manager' ); ?>"
-                >
-                <label class="screen-reader-text" for="pt-erm-application-status">
-                    <?php esc_html_e( 'Filter by status', 'pt-equipment-rental-manager' ); ?>
-                </label>
-                <select id="pt-erm-application-status" name="status">
-                    <option value=""><?php esc_html_e( 'All statuses', 'pt-equipment-rental-manager' ); ?></option>
-                    <?php foreach ( $statuses as $value => $label ) : ?>
-                        <option value="<?php echo esc_attr( $value ); ?>" <?php selected( $status, $value ); ?>>
-                            <?php echo esc_html( $label ); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <?php submit_button( __( 'Filter applications', 'pt-equipment-rental-manager' ), 'secondary', '', false ); ?>
-            </form>
+            <section class="pt-erm-applications__summary" aria-label="<?php esc_attr_e( 'Application summary', 'pt-equipment-rental-manager' ); ?>">
+                <?php
+                $summary_cards = array(
+                    'all'      => __( 'Total applications', 'pt-equipment-rental-manager' ),
+                    'pending'  => __( 'Pending review', 'pt-equipment-rental-manager' ),
+                    'approved' => __( 'Approved', 'pt-equipment-rental-manager' ),
+                    'draft'    => __( 'Draft', 'pt-equipment-rental-manager' ),
+                );
+                foreach ( $summary_cards as $key => $label ) :
+                    $card_url = 'all' === $key ? $base_url : add_query_arg( 'status', $key, $base_url );
+                    ?>
+                    <a class="pt-erm-applications__stat pt-erm-applications__stat--<?php echo esc_attr( $key ); ?>" href="<?php echo esc_url( $card_url ); ?>">
+                        <span><?php echo esc_html( $label ); ?></span>
+                        <strong><?php echo null === $summary_counts[ $key ] ? '&mdash;' : esc_html( number_format_i18n( $summary_counts[ $key ] ) ); ?></strong>
+                    </a>
+                <?php endforeach; ?>
+            </section>
 
             <?php if ( is_wp_error( $result ) ) : ?>
                 <div class="notice notice-error inline"><p><?php echo esc_html( $result->get_error_message() ); ?></p></div>
             <?php else : ?>
-            <p class="pt-erm-admin__result-count">
-                <?php
-                printf(
-                    esc_html(
-                        _n(
-                            '%s application found.',
-                            '%s applications found.',
-                            (int) $result['total'],
-                            'pt-equipment-rental-manager'
-                        )
-                    ),
-                    esc_html( number_format_i18n( (int) $result['total'] ) )
-                );
-                ?>
-            </p>
+            <div class="pt-erm-applications__toolbar">
+                <div>
+                    <h2><?php esc_html_e( 'All applications', 'pt-equipment-rental-manager' ); ?></h2>
+                    <p class="pt-erm-applications__result-count">
+                        <?php
+                        printf(
+                            esc_html(
+                                _n(
+                                    '%s application found.',
+                                    '%s applications found.',
+                                    (int) $result['total'],
+                                    'pt-equipment-rental-manager'
+                                )
+                            ),
+                            esc_html( number_format_i18n( (int) $result['total'] ) )
+                        );
+                        ?>
+                    </p>
+                </div>
 
-            <table class="widefat fixed striped pt-erm-admin__table">
+                <form method="get" class="pt-erm-applications__filters">
+                    <input type="hidden" name="page" value="<?php echo esc_attr( PT_ERM_Admin_Menu::PAGE_SLUG ); ?>">
+                    <label class="screen-reader-text" for="pt-erm-application-search">
+                        <?php esc_html_e( 'Search applications', 'pt-equipment-rental-manager' ); ?>
+                    </label>
+                    <input
+                        type="search"
+                        id="pt-erm-application-search"
+                        name="s"
+                        value="<?php echo esc_attr( $search ); ?>"
+                        placeholder="<?php esc_attr_e( 'Name, email, or business', 'pt-equipment-rental-manager' ); ?>"
+                    >
+                    <label class="screen-reader-text" for="pt-erm-application-status">
+                        <?php esc_html_e( 'Filter by status', 'pt-equipment-rental-manager' ); ?>
+                    </label>
+                    <select id="pt-erm-application-status" name="status">
+                        <option value=""><?php esc_html_e( 'All statuses', 'pt-equipment-rental-manager' ); ?></option>
+                        <?php foreach ( $statuses as $value => $label ) : ?>
+                            <option value="<?php echo esc_attr( $value ); ?>" <?php selected( $status, $value ); ?>>
+                                <?php echo esc_html( $label ); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php submit_button( __( 'Apply filters', 'pt-equipment-rental-manager' ), 'secondary', '', false ); ?>
+                </form>
+            </div>
+
+            <div class="pt-erm-applications__table-wrap"><table class="widefat fixed striped pt-erm-admin__table pt-erm-applications__table">
                 <thead>
                     <tr>
-                        <th scope="col"><?php esc_html_e( 'Application', 'pt-equipment-rental-manager' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Application ID', 'pt-equipment-rental-manager' ); ?></th>
                         <th scope="col"><?php esc_html_e( 'Customer', 'pt-equipment-rental-manager' ); ?></th>
                         <th scope="col"><?php esc_html_e( 'Business', 'pt-equipment-rental-manager' ); ?></th>
                         <th scope="col"><?php esc_html_e( 'Applicant type', 'pt-equipment-rental-manager' ); ?></th>
                         <th scope="col"><?php esc_html_e( 'Status', 'pt-equipment-rental-manager' ); ?></th>
                         <th scope="col"><?php esc_html_e( 'Submitted', 'pt-equipment-rental-manager' ); ?></th>
-                        <th scope="col"><?php esc_html_e( 'Review', 'pt-equipment-rental-manager' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Action', 'pt-equipment-rental-manager' ); ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if ( empty( $result['items'] ) ) : ?>
                         <tr>
                             <td colspan="7">
-                                <?php esc_html_e( 'No applications match these filters.', 'pt-equipment-rental-manager' ); ?>
+                                <?php esc_html_e( 'No applications match these filters. Try changing your search or status filter.', 'pt-equipment-rental-manager' ); ?>
                             </td>
                         </tr>
                     <?php else : ?>
@@ -238,25 +251,25 @@ class PT_ERM_Application_List {
                             );
                             ?>
                             <tr class="<?php echo 'pending' === $application_status ? 'pt-erm-admin__row--pending' : ''; ?>">
-                                <td><?php echo esc_html( '#' . $application_id ); ?></td>
-                                <td>
-                                    <strong><?php echo esc_html( $customer_name ); ?></strong><br>
+                                <td data-label="<?php esc_attr_e( 'Application ID', 'pt-equipment-rental-manager' ); ?>"><strong class="pt-erm-applications__id">#<?php echo esc_html( $application_id ); ?></strong></td>
+                                <td data-label="<?php esc_attr_e( 'Customer', 'pt-equipment-rental-manager' ); ?>">
+                                    <div class="pt-erm-applications__customer"><strong><?php echo esc_html( $customer_name ); ?></strong>
                                     <?php if ( ! empty( $application['user_email'] ) ) : ?>
                                         <a href="mailto:<?php echo esc_attr( $application['user_email'] ); ?>">
                                             <?php echo esc_html( $application['user_email'] ); ?>
                                         </a>
                                     <?php else : ?>
                                         <span class="description"><?php esc_html_e( 'Email unavailable', 'pt-equipment-rental-manager' ); ?></span>
-                                    <?php endif; ?>
+                                    <?php endif; ?></div>
                                 </td>
-                                <td><?php echo esc_html( ! empty( $application['business_name'] ) ? $application['business_name'] : '—' ); ?></td>
-                                <td><?php echo esc_html( self::get_applicant_type_label( isset( $application_data['applicant_type'] ) ? $application_data['applicant_type'] : '' ) ); ?></td>
-                                <td>
+                                <td data-label="<?php esc_attr_e( 'Business', 'pt-equipment-rental-manager' ); ?>"><?php echo esc_html( ! empty( $application['business_name'] ) ? $application['business_name'] : '—' ); ?></td>
+                                <td data-label="<?php esc_attr_e( 'Applicant type', 'pt-equipment-rental-manager' ); ?>"><?php echo esc_html( self::get_applicant_type_label( isset( $application_data['applicant_type'] ) ? $application_data['applicant_type'] : '' ) ); ?></td>
+                                <td data-label="<?php esc_attr_e( 'Status', 'pt-equipment-rental-manager' ); ?>">
                                     <span class="pt-erm-status-badge pt-erm-status-badge--<?php echo esc_attr( sanitize_html_class( $application_status ) ); ?>">
                                         <?php echo esc_html( $status_label ); ?>
                                     </span>
                                 </td>
-                                <td>
+                                <td data-label="<?php esc_attr_e( 'Submitted', 'pt-equipment-rental-manager' ); ?>">
                                     <?php
                                     echo $submitted_at
                                         ? esc_html(
@@ -268,8 +281,8 @@ class PT_ERM_Application_List {
                                         : esc_html( '—' );
                                     ?>
                                 </td>
-                                <td>
-                                    <a class="button button-small <?php echo 'pending' === $application_status ? 'button-primary' : ''; ?>" href="<?php echo esc_url( $details_url ); ?>">
+                                <td data-label="<?php esc_attr_e( 'Action', 'pt-equipment-rental-manager' ); ?>">
+                                    <a class="button button-small pt-erm-applications__action <?php echo 'pending' === $application_status ? 'button-primary' : ''; ?>" href="<?php echo esc_url( $details_url ); ?>">
                                         <?php echo 'pending' === $application_status
                                             ? esc_html__( 'Review', 'pt-equipment-rental-manager' )
                                             : esc_html__( 'View', 'pt-equipment-rental-manager' ); ?>
@@ -279,7 +292,7 @@ class PT_ERM_Application_List {
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </tbody>
-            </table>
+            </table></div>
 
             <?php self::render_pagination( $result, $base_url, $search, $status ); ?>
             <?php endif; ?>

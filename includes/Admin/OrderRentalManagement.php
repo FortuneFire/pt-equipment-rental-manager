@@ -99,7 +99,7 @@ class PT_ERM_Order_Rental_Management {
     public static function render_order_panel( $order ) {
 
         if (
-            ! current_user_can( 'manage_woocommerce' ) ||
+            ! current_user_can( 'pt_erm_view_bookings' ) ||
             ! $order instanceof WC_Order
         ) {
             return;
@@ -115,6 +115,8 @@ class PT_ERM_Order_Rental_Management {
         ) {
             return;
         }
+
+        $can_manage = current_user_can( 'pt_erm_manage_bookings' );
 
         $statuses = PT_ERM_Booking_Repository::get_rental_statuses();
         $status   = sanitize_key( $booking['booking_status'] );
@@ -198,41 +200,43 @@ class PT_ERM_Order_Rental_Management {
                 <p><?php esc_html_e( 'Rental status history is currently unavailable.', 'pt-equipment-rental-manager' ); ?></p>
             <?php endif; ?>
 
-            <form
-                class="pt-erm-rental-management__form"
-                method="post"
-                action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
-            >
-                <input type="hidden" name="action" value="pt_erm_update_rental_status">
-                <input type="hidden" name="order_id" value="<?php echo esc_attr( $order->get_id() ); ?>">
-                <?php
-                wp_nonce_field(
-                    'pt_erm_update_rental_status_' . $order->get_id(),
-                    'pt_erm_rental_status_nonce'
-                );
-                ?>
-                <label for="pt-erm-rental-status">
-                    <?php esc_html_e( 'Change Rental Status', 'pt-equipment-rental-manager' ); ?>
-                </label>
-                <select id="pt-erm-rental-status" name="rental_status">
-                    <?php foreach ( $statuses as $value => $status_label ) : ?>
-                        <option
-                            value="<?php echo esc_attr( $value ); ?>"
-                            <?php selected( $status, $value ); ?>
-                        >
-                            <?php echo esc_html( $status_label ); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <?php
-                submit_button(
-                    __( 'Update Rental Status', 'pt-equipment-rental-manager' ),
-                    'secondary',
-                    'submit',
-                    false
-                );
-                ?>
-            </form>
+            <?php if ( $can_manage ) : ?>
+                <form
+                    class="pt-erm-rental-management__form"
+                    method="post"
+                    action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+                >
+                    <input type="hidden" name="action" value="pt_erm_update_rental_status">
+                    <input type="hidden" name="order_id" value="<?php echo esc_attr( $order->get_id() ); ?>">
+                    <?php
+                    wp_nonce_field(
+                        'pt_erm_update_rental_status_' . $order->get_id(),
+                        'pt_erm_rental_status_nonce'
+                    );
+                    ?>
+                    <label for="pt-erm-rental-status">
+                        <?php esc_html_e( 'Change Rental Status', 'pt-equipment-rental-manager' ); ?>
+                    </label>
+                    <select id="pt-erm-rental-status" name="rental_status">
+                        <?php foreach ( $statuses as $value => $status_label ) : ?>
+                            <option
+                                value="<?php echo esc_attr( $value ); ?>"
+                                <?php selected( $status, $value ); ?>
+                            >
+                                <?php echo esc_html( $status_label ); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php
+                    submit_button(
+                        __( 'Update Rental Status', 'pt-equipment-rental-manager' ),
+                        'secondary',
+                        'submit',
+                        false
+                    );
+                    ?>
+                </form>
+            <?php endif; ?>
         </section>
         <?php
 
@@ -245,7 +249,7 @@ class PT_ERM_Order_Rental_Management {
      */
     public static function update_rental_status() {
 
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! current_user_can( 'pt_erm_manage_bookings' ) ) {
             wp_die(
                 esc_html__( 'You are not allowed to manage rental status.', 'pt-equipment-rental-manager' ),
                 '',
@@ -664,7 +668,7 @@ class PT_ERM_Order_Rental_Management {
     public static function render_admin_notice() {
 
         if (
-            ! current_user_can( 'manage_woocommerce' ) ||
+            ! current_user_can( 'pt_erm_manage_bookings' ) ||
             ! isset( $_GET['pt_erm_rental_notice'] ) ||
             ! is_scalar( $_GET['pt_erm_rental_notice'] )
         ) {

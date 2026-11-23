@@ -40,6 +40,8 @@ class PT_ERM_Admin_Equipment {
             return;
         }
 
+        $can_edit_products = current_user_can( 'edit_products' );
+
         $product_id = isset( $_GET['product_id'] ) && is_scalar( $_GET['product_id'] )
             ? absint( wp_unslash( $_GET['product_id'] ) )
             : 0;
@@ -83,7 +85,9 @@ class PT_ERM_Admin_Equipment {
                 <?php self::render_error( $products ); ?>
             <?php elseif ( empty( $products['items'] ) ) : ?>
                 <div class="notice notice-info inline"><p><?php esc_html_e( 'No WooCommerce products are currently configured for rental.', 'pt-equipment-rental-manager' ); ?></p></div>
-                <p><a class="button button-primary" href="<?php echo esc_url( admin_url( 'edit.php?post_type=product' ) ); ?>"><?php esc_html_e( 'Open WooCommerce products', 'pt-equipment-rental-manager' ); ?></a></p>
+                <?php if ( $can_edit_products ) : ?>
+                    <p><a class="button button-primary" href="<?php echo esc_url( admin_url( 'edit.php?post_type=product' ) ); ?>"><?php esc_html_e( 'Open WooCommerce products', 'pt-equipment-rental-manager' ); ?></a></p>
+                <?php endif; ?>
             <?php else : ?>
                 <table class="widefat fixed striped pt-erm-admin__table">
                     <thead>
@@ -93,7 +97,9 @@ class PT_ERM_Admin_Equipment {
                             <th><?php esc_html_e( 'Daily rental rate', 'pt-equipment-rental-manager' ); ?></th>
                             <th><?php esc_html_e( 'Rental stock quantity', 'pt-equipment-rental-manager' ); ?></th>
                             <th><?php esc_html_e( 'WooCommerce stock reference', 'pt-equipment-rental-manager' ); ?></th>
-                            <th><?php esc_html_e( 'Configuration', 'pt-equipment-rental-manager' ); ?></th>
+                            <?php if ( $can_edit_products ) : ?>
+                                <th><?php esc_html_e( 'Configuration', 'pt-equipment-rental-manager' ); ?></th>
+                            <?php endif; ?>
                         </tr>
                     </thead>
                     <tbody>
@@ -127,7 +133,9 @@ class PT_ERM_Admin_Equipment {
                                     ?>
                                 </td>
                                 <td><?php echo esc_html( $stock ); ?></td>
-                                <td><a href="<?php echo esc_url( get_edit_post_link( $rental_product->get_id(), 'raw' ) ); ?>"><?php esc_html_e( 'Edit WooCommerce product', 'pt-equipment-rental-manager' ); ?></a></td>
+                                <?php if ( $can_edit_products ) : ?>
+                                    <td><a href="<?php echo esc_url( get_edit_post_link( $rental_product->get_id(), 'raw' ) ); ?>"><?php esc_html_e( 'Edit WooCommerce product', 'pt-equipment-rental-manager' ); ?></a></td>
+                                <?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -381,7 +389,14 @@ class PT_ERM_Admin_Equipment {
      */
     public static function save_override() {
 
-        self::require_capability();
+        if ( ! current_user_can( 'pt_erm_manage_equipment' ) ) {
+            wp_die(
+                esc_html__( 'You do not have permission to manage rental availability.', 'pt-equipment-rental-manager' ),
+                '',
+                array( 'response' => 403 )
+            );
+        }
+
         $product_id = self::posted_id( 'product_id' );
         $override_id = self::posted_id( 'override_id' );
 
@@ -444,7 +459,14 @@ class PT_ERM_Admin_Equipment {
      */
     public static function delete_override() {
 
-        self::require_capability();
+        if ( ! current_user_can( 'pt_erm_manage_equipment' ) ) {
+            wp_die(
+                esc_html__( 'You do not have permission to manage rental availability.', 'pt-equipment-rental-manager' ),
+                '',
+                array( 'response' => 403 )
+            );
+        }
+
         $product_id = self::posted_id( 'product_id' );
         $override_id = self::posted_id( 'override_id' );
 
@@ -601,13 +623,13 @@ class PT_ERM_Admin_Equipment {
     }
 
     /**
-     * Require product and availability management capability.
+     * Require equipment viewing capability.
      *
      * @return void
      */
     private static function require_capability() {
 
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! current_user_can( 'pt_erm_view_equipment' ) ) {
             wp_die( esc_html__( 'You do not have permission to manage rental availability.', 'pt-equipment-rental-manager' ), '', array( 'response' => 403 ) );
         }
     }

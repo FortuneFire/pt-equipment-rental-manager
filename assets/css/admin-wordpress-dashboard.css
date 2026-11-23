@@ -1,0 +1,378 @@
+/* =========================================================
+   PT Equipment Rental Manager
+   Native WordPress Dashboard
+   ========================================================= */
+
+#dashboard-widgets-wrap {
+    margin-top: 12px;
+}
+
+#dashboard-widgets {
+    display: block;
+}
+
+/* Give the PT ERM dashboard full width */
+#dashboard-widgets .postbox-container {
+    width: 100% !important;
+    float: none !important;
+}
+
+#dashboard-widgets #side-sortables {
+    display: none !important;
+}
+
+#dashboard-widgets #normal-sortables {
+    min-height: 0 !important;
+}
+
+/* Remove widget shell */
+#pt_erm_rental_dashboard {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    margin: 0;
+}
+
+#pt_erm_rental_dashboard .postbox-header {
+    display: none !important;
+}
+
+#pt_erm_rental_dashboard .inside {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Dashboard wrapper */
+.pt-erm-wp-dashboard {
+    width: 100%;
+    max-width: 1500px;
+    color: #1f2937;
+    box-sizing: border-box;
+}
+
+.pt-erm-wp-dashboard *,
+.pt-erm-wp-dashboard *::before,
+.pt-erm-wp-dashboard *::after {
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   Welcome section
+   ========================================================= */
+
+.pt-erm-dashboard-welcome {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    min-height: 220px;
+    padding: 42px 48px;
+    margin: 0 0 32px;
+    border-radius: 18px;
+    background: linear-gradient(
+        120deg,
+        #06233f 0%,
+        #0a355b 60%,
+        #1479bd 100%
+    );
+    color: #ffffff;
+}
+
+.pt-erm-dashboard-welcome::before {
+    content: "";
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    top: -170px;
+    right: -80px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.pt-erm-dashboard-welcome::after {
+    content: "";
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    bottom: -140px;
+    right: 140px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.pt-erm-dashboard-welcome-content {
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+}
+
+.pt-erm-dashboard-eyebrow {
+    display: inline-block;
+    margin-bottom: 14px;
+    color: #a9d9ff;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+}
+
+.pt-erm-dashboard-welcome h2 {
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+    color: #ffffff !important;
+    font-size: 32px !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+}
+
+.pt-erm-dashboard-welcome p {
+    margin: 0 !important;
+    color: rgba(255, 255, 255, 0.88) !important;
+    font-size: 16px !important;
+    line-height: 1.7 !important;
+}
+
+/* =========================================================
+   Quick access
+   ========================================================= */
+
+.pt-erm-dashboard-section {
+    margin-bottom: 36px;
+}
+
+.pt-erm-dashboard-section h3 {
+    margin: 0 0 18px;
+    color: #06233f;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.pt-erm-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(220px, 1fr));
+    gap: 22px;
+    width: 100%;
+}
+
+/* Dashboard cards */
+.pt-erm-dashboard-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 185px;
+    padding: 26px 28px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    text-decoration: none !important;
+    color: #1f2937 !important;
+    box-shadow: 0 2px 6px rgba(6, 35, 63, 0.035);
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.pt-erm-dashboard-card:hover {
+    transform: translateY(-3px);
+    border-color: #1479bd;
+    box-shadow: 0 10px 28px rgba(6, 35, 63, 0.08);
+    color: #1f2937 !important;
+}
+
+.pt-erm-dashboard-card:focus {
+    outline: 2px solid #1479bd;
+    outline-offset: 3px;
+}
+
+.pt-erm-dashboard-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    background: #edf6fd;
+    font-size: 22px;
+}
+
+.pt-erm-dashboard-card-title {
+    display: block;
+    margin-bottom: 8px;
+    color: #06233f;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.pt-erm-dashboard-card-description {
+    display: block;
+    padding-right: 24px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.pt-erm-dashboard-card-arrow {
+    position: absolute;
+    right: 26px;
+    bottom: 24px;
+    color: #1479bd;
+    font-size: 20px;
+    line-height: 1;
+    transition: transform 0.2s ease;
+}
+
+.pt-erm-dashboard-card:hover .pt-erm-dashboard-card-arrow {
+    transform: translateX(4px);
+}
+
+/* =========================================================
+   Footer
+   ========================================================= */
+
+.pt-erm-dashboard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 24px 0 10px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.pt-erm-dashboard-footer-support {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pt-erm-dashboard-footer-heading {
+    color: #06233f;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pt-erm-dashboard-footer-support a {
+    color: #1479bd;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.pt-erm-dashboard-footer-support a:hover {
+    color: #0e639c;
+    text-decoration: underline;
+}
+
+.pt-erm-dashboard-footer-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: right;
+}
+
+.pt-erm-dashboard-footer-brand a {
+    color: #1479bd;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.pt-erm-dashboard-footer-brand a:hover {
+    text-decoration: underline;
+}
+
+.pt-erm-dashboard-footer-services {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* Hide the WordPress toolbar logo for PT ERM rental users */
+body.pt-erm-dashboard #wpadminbar #wp-admin-bar-wp-logo {
+    display: none !important;
+}
+
+/* Hide the native WordPress footer */
+body.pt-erm-dashboard #wpfooter {
+    display: none !important;
+}
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media screen and (max-width: 1100px) {
+
+    .pt-erm-dashboard-grid {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+    }
+
+}
+
+@media screen and (max-width: 782px) {
+
+    .pt-erm-dashboard-welcome {
+        min-height: 180px;
+        padding: 30px 26px;
+        border-radius: 14px;
+    }
+
+    .pt-erm-dashboard-welcome h2 {
+        font-size: 26px !important;
+    }
+
+    .pt-erm-dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .pt-erm-dashboard-card {
+        min-height: 170px;
+        padding: 20px;
+    }
+
+    .pt-erm-dashboard-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .pt-erm-dashboard-footer-brand {
+        align-items: flex-start;
+        text-align: left;
+    }
+
+}
+
+@media screen and (max-width: 480px) {
+
+    .pt-erm-dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pt-erm-dashboard-welcome h2 {
+        font-size: 23px !important;
+    }
+
+    .pt-erm-dashboard-card {
+        min-height: 155px;
+    }
+
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+
+    .pt-erm-dashboard-card,
+    .pt-erm-dashboard-card-arrow {
+        transition: none;
+    }
+
+    .pt-erm-dashboard-card:hover {
+        transform: none;
+    }
+
+}

@@ -20,7 +20,7 @@ class PT_ERM_Admin_Dashboard {
 
         self::require_capability();
 
-        $can_manage_applications = current_user_can( 'manage_options' );
+        $can_manage_applications = current_user_can( 'pt_erm_view_applications' );
         $counts      = PT_ERM_Admin_Repository::get_dashboard_counts( $can_manage_applications );
         $bookings    = PT_ERM_Admin_Repository::get_recent_bookings();
         $applications = $can_manage_applications
@@ -237,7 +237,7 @@ class PT_ERM_Admin_Dashboard {
      */
     private static function require_capability() {
 
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! current_user_can( 'pt_erm_access_dashboard' ) ) {
             wp_die(
                 esc_html__( 'You do not have permission to view rental management.', 'pt-equipment-rental-manager' ),
                 '',

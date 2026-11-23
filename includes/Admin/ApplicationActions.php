@@ -47,7 +47,13 @@ class PT_ERM_Application_Actions {
      */
     public static function review_application() {
 
-        self::require_capability();
+        if ( ! current_user_can( 'pt_erm_approve_applications' ) ) {
+            wp_die(
+                esc_html__( 'You are not allowed to review applications.', 'pt-equipment-rental-manager' ),
+                '',
+                array( 'response' => 403 )
+            );
+        }
 
         $application_id = self::get_posted_application_id();
 
@@ -114,7 +120,13 @@ class PT_ERM_Application_Actions {
      */
     public static function download_document() {
 
-        self::require_capability();
+        if ( ! current_user_can( 'pt_erm_manage_applications' ) ) {
+            wp_die(
+                esc_html__( 'You are not allowed to download application documents.', 'pt-equipment-rental-manager' ),
+                '',
+                array( 'response' => 403 )
+            );
+        }
 
         $application_id = self::get_get_application_id();
         $document_field = isset( $_GET['document'] ) && is_scalar( $_GET['document'] )
@@ -170,22 +182,6 @@ class PT_ERM_Application_Actions {
                 esc_html( $streamed->get_error_message() ),
                 '',
                 array( 'response' => 404 )
-            );
-        }
-    }
-
-    /**
-     * Ensure the caller is an authenticated administrator.
-     *
-     * @return void
-     */
-    private static function require_capability() {
-
-        if ( ! is_user_logged_in() || ! current_user_can( 'manage_options' ) ) {
-            wp_die(
-                esc_html__( 'You are not allowed to perform this action.', 'pt-equipment-rental-manager' ),
-                '',
-                array( 'response' => 403 )
             );
         }
     }
